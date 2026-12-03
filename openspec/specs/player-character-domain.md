@@ -1,7 +1,7 @@
 ---
 id: "player-character-domain"
 title: "Player Character Domain & API — Living Specification"
-version: "1.11.0"
+version: "1.12.0"
 status: "active"
 owners:
   - "@jaca"
@@ -484,6 +484,7 @@ Example `ProblemDetail` payload:
 - **Non-Consolidating Currency Deduction (`CurrencyPouch.deductWithConversion`)**: Purchasing an item deducts cost without auto-consolidating unrelated coin denominations, prioritizing exact match (`GP -> SP -> CP -> EP -> PP`) and breaking only the smallest sufficient higher coin when change is required. Explicit consolidation remains on `CurrencyPouch.consolidate()`.
 - **Rest Feat Charge Recalculation & Homebrew Ownership**: `FeatChargeCalculator` and `RestService` dynamically recalculate `maxCharges`/`recoveryType` for legacy feats with `null` `maxCharges` respecting ruleset-specific rest recovery (e.g., `SRD_2024` vs `SRD_2014` Rage). All `PUT /api/reference/{spells,feats,items,classes,lineages,subclasses}/{id}` endpoints require `X-User-Id` and enforce `Ruleset.HOMEBREW` + `ownerId.equals(userId)` (`403 Forbidden` otherwise).
 - **Status Effects, Grimoire & Spellcasting Baseline**: Introduces `StatusEffect`, `CharacterStatusEffect`, `CombatState`, `SpellMechanics`, `CharacterSpell`, `CharacterSpellSlot` (`STANDARD` | `PACT`), `SpellcastingType.THIRD`, `SpellSlotExhaustedException` (409), `ActionBlockedByStatusEffectException` (409), and REST routes `/api/reference/status-effects`, `/api/characters/{id}/spells/**`, `/api/characters/{id}/spell-slots`, and `/api/characters/{id}/status-effects/**`.
+- **Typed `SpellMechanics` & `statusEffects` Contract on Spell Reference Endpoints**: `CreateHomebrewSpellRequest` (`POST /api/reference/spells`, `PUT /api/reference/spells/{id}`) accepts `mechanicalProperties` as a typed `@Valid` `SpellMechanicsRequest` (`attackType`, `saveAbility`, `saveEffect`, `damageRolls`, `healingRolls`, `tempHpRolls`, `higherLevelsDescription`) and optional `statusEffects` (`statusEffectId`, `triggerType`, `saveAbility`, `durationRounds`, `repeatSaveEndOfTurn`, `targetType`: `TARGET` | `SELF`). `HomebrewService` validates every referenced `statusEffectId` against accessible SRD/owner-owned `status_effects` and persists/replaces `spell_status_effects` atomically. `SpellDto` (`GET /api/reference/spells`) returns typed `SpellMechanics` and batch-hydrated `List<SpellStatusEffectDto> statusEffects` (with `SpellJpaEntity.deserializeMechanics` normalizing legacy numeric `diceType` entries). `StatusEffectReferenceController` supports `includeHomebrew=true` to return SRD + caller-owned `HOMEBREW` status effects.
 
 ---
 
@@ -498,6 +499,7 @@ Example `ProblemDetail` payload:
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.12.0 | 2026-12-03 | @jaca | Documented typed `SpellMechanics` (damage, healing, THP), validated `spell_status_effects` (`TARGET`/`SELF`), batch hydration, and `includeHomebrew` status-effects picker query (`001-fix-homebrew-spell-creation-and-legacy-mechanics`) |
 | 1.11.0 | 2026-12-03 | @jaca | Consolidated accent-insensitive catalog search, non-consolidating currency deduction, rest feat charge fallback, homebrew ownership enforcement, safe error handling, and Grimoire/StatusEffect domain baseline (`005`, `006`, `fix-feat-charges-wizard-reference-endpoints`, `add-grimoire-and-status-effects`) |
 | 1.10.0 | 2026-11-05 | @jaca | Added Origin Feat validation in CreateCharacterService, ability score reroll governance, and POST/PATCH reroll endpoints (`004-fix-character-creation-and-reroll-rules`) |
 | 1.9.0 | 2026-11-05 | @jaca | Added 12th discrete TRINKET equipment slot (belts, charms, talismans) and keyword auto-inference (`007-add-trinket-equipment-slot`) |

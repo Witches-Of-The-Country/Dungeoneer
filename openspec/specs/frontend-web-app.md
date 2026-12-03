@@ -1,7 +1,7 @@
 ---
 id: "frontend-web-app"
 title: "Dungeoneer Frontend Web App — Living Specification"
-version: "1.12.0"
+version: "1.13.0"
 status: "active"
 owners:
   - "@jaca"
@@ -197,7 +197,10 @@ Responsive grid (3 columns on desktop, 2 on tablet, 1 on mobile) with collapsibl
   - Public links to protected routes set `prefetch={false}` to avoid caching `307 -> /login` redirects; post-login/register/logout transitions use hard navigation (`window.location.assign`) after open-redirect validation.
   - `next.config.ts` sets `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, and `Content-Security-Policy`.
 - **Grimoire (`SpellsTab`), `StatusEffectsBar` & Spell Encyclopedia Baseline**:
-  - Character Sheet `Magias` tab renders `SpellsTab` with spellcasting summary, Standard & Pact Magic slot sections, `CastSpellModal`, and `StatusEffectsBar` in the sheet header (subsequent fixes for spell detail modals, class-gated/configurable slots, and homebrew spell mechanics are tracked under active bugfix changes).
+  - Character Sheet `Magias` tab renders `SpellsTab` with spellcasting summary, Standard & Pact Magic slot sections, `CastSpellModal`, and `StatusEffectsBar` in the sheet header (subsequent fixes for spell detail modals and class-gated/configurable slots are tracked under active bugfix changes).
+- **Homebrew Spell Builder & Encyclopedia Mechanics Display**:
+  - `CreateHomebrewDialog` (spells mode) emits canonical typed `SpellMechanics` (`diceType: "D4".."D12"`, `damageRolls`, `healingRolls`, `tempHpRolls`, `attackType`, `saveAbility`, `saveEffect`) and `statusEffects` (with `targetType: "TARGET" | "SELF"`, `triggerType`, `durationRounds`, `repeatSaveEndOfTurn`), exposes Cantrip progression (`cantripScaling`) when `level === 0`, Upcast per-level dice + `higherLevelsDescription` when `level >= 1`, Status Effects picker (`useStatusEffects` with `includeHomebrew=true` gated on modal open), and hydrates all spell fields when editing.
+  - `app/encyclopedia/spells/page.tsx` and `SpellDetailModal` display structured damage, healing, and temporary HP (THP) dice, cantrip/upcast scaling rules, and linked status effect badges (including target indicator `Si Próprio` vs `Alvo`) on both SRD and homebrew spells.
 
 ---
 
@@ -212,6 +215,7 @@ Responsive grid (3 columns on desktop, 2 on tablet, 1 on mobile) with collapsibl
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.13.0 | 2026-12-03 | @jaca | Documented typed `SpellMechanics` (damage, healing, THP), Cantrip/Upcast scaling controls, Status Effects picker with `TARGET`/`SELF`, edit hydration, and Encyclopedia spell mechanics display (`001-fix-homebrew-spell-creation-and-legacy-mechanics`) |
 | 1.12.0 | 2026-12-03 | @jaca | Consolidated diacritic-insensitive catalog search, RSA-OAEP + HttpOnly/fallback auth session & edge middleware hardening, and Grimoire/StatusEffects baseline (`005-fix-catalog-and-encyclopedia-search`, `010-fix-auth-login-redirect-loop`, `fix-feat-charges-wizard-reference-endpoints`, `add-grimoire-and-status-effects`) |
 | 1.11.0 | 2026-11-05 | @jaca | Documented wizard origin feat filtering, level input decoupling onBlur clamping, creation ability reroll, and login redirect loop fix (`004-fix-character-creation-and-reroll-rules`) |
 | 1.10.0 | 2026-11-05 | @jaca | Documented 12th TRINKET slot (Acessório / Cinto) in InventoryTab equipment grid and test-ids (`007-add-trinket-equipment-slot`) |

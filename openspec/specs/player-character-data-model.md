@@ -1,7 +1,7 @@
 ---
 id: "player-character-data-model"
 title: "Player Character Data Model & Persistence — Living Specification"
-version: "1.12.0"
+version: "1.13.0"
 status: "active"
 owners:
   - "@jaca"
@@ -587,6 +587,8 @@ erDiagram
 | V31 | `V31__add_trinket_equipment_slot.sql` | Migrate equipped belts, sashes, talismans, charms, and trinkets to TRINKET slot |
 | V32 | `V32__align_origin_feats_and_reroll_permissions.sql` | Align origin feats with canonical feat names, enforce feat_type = 'ORIGIN' on SRD 2024 feats, and add allow_ability_reroll to characters |
 | V33 | `V33__add_grimoire_and_status_effects.sql` | Add `status_effects`, `spell_status_effects`, `spell_classes`, expanded `character_spells`, `character_spell_slots`, `character_status_effects`, `characters.concentrating_spell_id`, and `subclasses` spellcasting columns (`spellcasting_type`, `spellcasting_ability`, `spell_preparation_type`) |
+| V34 | `V34__backfill_legacy_spell_mechanics_and_status_effects.sql` | Normalize legacy numeric `diceType` JSON entries, backfill `spells.mechanical_properties` for seeded SRD 2014 & 2024 spells (matching `*-2014`/`*-2024`, unsuffixed slugs, and `LOWER(name_en)`), and backfill `spell_status_effects` idempotently |
+| V35 | `V35__add_spell_status_target_and_thp.sql` | Add `target_type` (`VARCHAR(20) NOT NULL DEFAULT 'TARGET'`) to `player_character.spell_status_effects` for distinguishing `TARGET` vs `SELF` status attachments |
 
 ---
 
@@ -600,6 +602,7 @@ erDiagram
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.13.0 | 2026-12-03 | @jaca | Documented V34 legacy SRD spell mechanics & status effects backfill and V35 `spell_status_effects.target_type` (`001-fix-homebrew-spell-creation-and-legacy-mechanics`) |
 | 1.12.0 | 2026-12-03 | @jaca | Documented V28 legacy feat charge/recovery backfill and V33 Grimoire & Status Effects schema (`fix-feat-charges-wizard-reference-endpoints`, `add-grimoire-and-status-effects`) |
 | 1.11.0 | 2026-11-05 | @jaca | Documented Flyway migration V32 (align origin feat names, feat_type = 'ORIGIN', and allow_ability_reroll on characters) (`004-fix-character-creation-and-reroll-rules`) |
 | 1.10.0 | 2026-11-05 | @jaca | Documented Flyway migration V31 (TRINKET slot legacy data migration for belts and charms) (`007-add-trinket-equipment-slot`) |
