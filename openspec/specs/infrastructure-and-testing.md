@@ -1,7 +1,7 @@
 ---
 id: "infrastructure-and-testing"
 title: "Infrastructure, CI/CD & Testing Strategy — Living Specification"
-version: "1.1.0"
+version: "1.3.0"
 status: "active"
 owners:
   - "@jaca"
@@ -90,6 +90,12 @@ Dungeoneer/                          # Orchestrator monorepo
 - **Backend CI (`backend-ci.yml`)**: Triggers on push/PR to `main` affecting `player-character-service/**`. Sets up Java 21 (Temurin), caches Maven dependencies, runs `mvn clean test` (with Testcontainers), generates JaCoCo report, fails if domain + application line coverage < 80%, and verifies Docker build.
 - **Frontend CI (`frontend-ci.yml`)**: Triggers on push/PR to `main` affecting `dungeoneer-frontend/**`. Sets up Node.js 20, runs `npm ci`, `npm run lint`, `npm run build`, `npx vitest run`, and `npx playwright test`.
 
+### [RF-06] Frontend Container HTTP Request Logging (`dungeoneer-frontend/Dockerfile`)
+
+- `dungeoneer-frontend/Dockerfile` preloads zero-dependency `scripts/http-logger.cjs` via `NODE_OPTIONS="--require ./scripts/http-logger.cjs"` and executes `next start` directly via `node` as PID 1 (`CMD ["node", "node_modules/next/dist/bin/next", "start"]`).
+- Incoming HTTP requests in production containers (`NODE_ENV === 'production'`, unless `DISABLE_REQUEST_LOGS=true`) emit single-line access logs (`[ISO-8601] METHOD /pathname STATUS durationMs`) to `stdout` visible in `docker logs -f`.
+- Query strings and CR/LF control characters are stripped before logging, and static assets (`/_next/static/*`, `/_next/image/*`, `/favicon.ico`) are omitted unless `LOG_STATIC_ASSETS=true`.
+
 ---
 
 ## Non-Functional Requirements
@@ -158,6 +164,12 @@ Backend `pom.xml` files enforce the 80% coverage gate during `mvn verify`:
 
 ---
 
+### Release Flow & Integration Coverage
+- Release pipeline merges `feat` → `dev`, bumps submodule pointers on `main`, publishes container images via `docker-publish.yml`, and triggers Railway redeploy.
+- Integration test suites cover `subclasses`, `progression-feats`, and rest charge recovery against Testcontainers PostgreSQL.
+
+---
+
 ## Out of Scope
 
 - Kubernetes / Helm orchestration (Docker Compose + Railway/Vercel are used instead).
@@ -168,5 +180,7 @@ Backend `pom.xml` files enforce the 80% coverage gate during `mvn verify`:
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.3.0 | 2026-12-03 | @jaca | Added frontend container stdout HTTP request logging (`scripts/http-logger.cjs` via `NODE_OPTIONS`) and direct `node` PID 1 invocation (`004-fix-frontend-container-request-logging`) |
+| 1.2.0 | 2026-12-03 | @jaca | Documented submodule release pipeline and integration test coverage for subclasses, progression feats, and rest charge recovery (`fix-feat-charges-wizard-reference-endpoints`) |
 | 1.1.0 | 2026-10-30 | @jaca | Added api-gateway environment variables (JWT_SECRET, AUTH_SERVICE_URL, CHARACTER_SERVICE_URL, CORS_ALLOWED_ORIGINS) and routing integration (gateway-routing-and-cors) |
 | 1.0.0 | 2026-10-29 | @jaca | Migrated from `docs/spec/res/infrastructure.md` and `docs/spec/res/testing-strategy.md` |

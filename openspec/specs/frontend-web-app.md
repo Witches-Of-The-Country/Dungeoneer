@@ -1,7 +1,7 @@
 ---
 id: "frontend-web-app"
 title: "Dungeoneer Frontend Web App — Living Specification"
-version: "1.11.0"
+version: "1.15.0"
 status: "active"
 owners:
   - "@jaca"
@@ -187,6 +187,28 @@ Responsive grid (3 columns on desktop, 2 on tablet, 1 on mobile) with collapsibl
   - Damage adjustment buttons remain interactable whenever `hitPointsCurrent > 0` OR `hitPointsTemp > 0`.
 - **Custom Actions Management (`ActionsTab`)**:
   - Custom combat actions (`category === 'CUSTOM'`) provide full CRUD controls: creation modal, edit modal with live field pre-population, and deletion confirmation modal.
+- **Item Catalog & Encyclopedia Search UX**:
+  - `ItemCatalogModal` normalizes diacritics (`String.prototype.normalize("NFD")`) for instant client-side filtering and debounces backend `q` requests without emptying results on prefix keystrokes.
+- **Authentication, Session Persistence, Edge Middleware & Security Headers (`lib/api/auth.ts`, `lib/api/client.ts`, `middleware.ts`, `next.config.ts`)**:
+  - `lib/api/auth.ts` fetches the RSA-2048 public key from `GET /api/auth/public-key` and encrypts passwords client-side via Web Crypto API `RSA-OAEP` (`SHA-256`) before submitting login/registration payloads (`rsa:<base64>`).
+  - `persistAuthSession` increments a monotonic `authSessionEpoch`, stores lightweight fallback `dungeoneer_token` without overwriting backend `HttpOnly` `dungeoneer_auth_token`, never serializes `UserProfile` JSON into cookies, and clears legacy `dungeoneer_auth_user` / `dungeoneer_user` cookies.
+  - `clearAuth()` / `logout()` increments `authSessionEpoch` and clears client state synchronously before calling `POST /api/auth/logout` (`skipAuth: true`, `keepalive: true`), preventing stale async responses from mutating newer sessions; `apiFetch` `401` interceptor triggers `clearAuth()` before redirecting to `/login`.
+  - `middleware.ts` decodes base64url UTF-8 JWT payloads, evaluates `dungeoneer_auth_token` and `dungeoneer_token` independently for `/characters/:path*` and `/profile/:path*`, and permits navigation if either holds a valid non-expired JWT.
+  - Public links to protected routes set `prefetch={false}` to avoid caching `307 -> /login` redirects; post-login/register/logout transitions use hard navigation (`window.location.assign`) after open-redirect validation.
+  - `next.config.ts` sets `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, and `Content-Security-Policy`.
+- **Grimoire (`SpellsTab`), `StatusEffectsBar`, Post-Cast `DiceRollerModal` & Collapsible Accordions**:
+  - Character Sheet `Magias` tab renders `StatusEffectsBar` and `SpellsTab` with class-gated `"Espaços de Magia (Padrão)"` and `"Magia de Pacto (Descanso Curto)"` sections (hiding Pact Magic for characters without Warlock levels or manual overrides), `"Configurar Espaços"` house-rule editor + `"Restaurar Padrão da Classe"`, clickable spell cards opening `SpellDetailModal` (`e.stopPropagation()` on inline buttons), and `['characters', characterId]` cache invalidation across all `lib/api/grimoire.ts` mutations.
+  - Casting a spell with attack, saving throw, damage, healing, or temporary HP mechanics via `CastSpellModal` automatically opens `DiceRollerModal` with scaled dice (cantrip tiers & upcast slots) and separate, conditional sections (**Ataque**, **Salvaguarda**, **Dano** with optional damage-type dropdown selector, **Cura**, and **PV Temporários**). Rolled healing and temporary HP from self-targeted spells (`Self`/`Pessoal`) automatically update `hitPointsCurrent` (clamped to `hitPointsMax`) and replace `hitPointsTemp` with the rolled value.
+  - Reusable `Accordion` (`components/ui/accordion.tsx`, collapsed by default with `ChevronDown`/`ChevronUp` and count badge) groups entries in `SpellsTab` (player-selectable **Por Nível** or **Por Escola**), `InventoryTab` (by `itemCategory`), and `FeatsTab` (by feat type/origin: `Classe`, `Subclasse`, `Linhagem`, `Origem`, `Talentos Gerais / de Nível`, `Homebrew`, `"Outros"`).
+- **Homebrew Spell Builder & Encyclopedia Mechanics Display**:
+  - `CreateHomebrewDialog` (spells mode) emits canonical typed `SpellMechanics` (`diceType: "D4".."D12"`, `damageRolls`, `healingRolls`, `tempHpRolls`, `attackType`, `saveAbility`, `saveEffect`) and `statusEffects` (with `targetType: "TARGET" | "SELF"`, `triggerType`, `durationRounds`, `repeatSaveEndOfTurn`), exposes Cantrip progression (`cantripScaling`) when `level === 0`, Upcast per-level dice + `higherLevelsDescription` when `level >= 1`, Status Effects picker (`useStatusEffects` with `includeHomebrew=true` gated on modal open), and hydrates all spell fields when editing.
+  - `app/encyclopedia/spells/page.tsx` and `SpellDetailModal` display structured damage, healing, and temporary HP (THP) dice, cantrip/upcast scaling rules, and linked status effect badges (including target indicator `Si Próprio` vs `Alvo`) on both SRD and homebrew spells.
+- **Character Sheet THP Controls, Metric Speed Formatting, Check Roll Modals, Weight & Hand-Slot UI**:
+  - **Inline THP Controls (`app/characters/[id]/page.tsx`)**: The **Pontos de Vida** card provides a numeric input (`input-temp-hp`) and button (`btn-apply-temp-hp`) to set `hitPointsTemp` via `PUT /api/characters/{id}` with direct overwrite semantics and client-side non-negative integer validation alongside `Dano` and `Cura`.
+  - **Canonical Speed Display (`formatSpeed`)**: Movement speed stored in integer feet is rendered uniformly as `Xm (Y pés)` (e.g., `9m (30 pés)`, `7,5m (25 pés)`) across the Character Sheet (using `effectiveSpeed ?? speed`, breaking meters and feet onto separate lines), Creation Wizard, Lineages Encyclopedia, Lineage Detail Modal, and Homebrew Lineage form preview.
+  - **Interactive Check Roll Modals (`DiceRollerModal` `CHECK` Mode)**: Clicking any Ability Score card, Saving Throw row, or Skill row on the Character Sheet opens `DiceRollerModal` in `CHECK` mode with Normal / Advantage / Disadvantage rolling and full modifier/proficiency breakdown (including class `skillProficiencies`).
+  - **Inventory Weight Tracker & Cross-Tab Encumbrance Warning**: `InventoryTab` displays a **Peso & Carga** progress bar (`carriedWeightKg / carryingCapacityKg` in `kg`, explicitly noting equipped items and coins are excluded) and per-item/stack weights. When `encumbranceStatus !== 'NORMAL'`, a persistent warning banner renders across **all** Character Sheet tabs detailing the status, speed penalty, and (for `SRD_2014` `HEAVILY_ENCUMBERED`) ability/attack/save disadvantage.
+  - **Weapon Hand-Slot Picker, `TWO_HANDED` Dual-Slot Occupancy & Stack Partial Discard (`InventoryTab`)**: Clicking **Equipar** on any non-`TWO_HANDED` weapon opens a hand-slot decision modal (`Mão Direita` / `Mão Esquerda`); `TWO_HANDED` weapons equip directly in `RIGHT_HAND` and visually occupy both `RIGHT_HAND` and `LEFT_HAND` in the 12-slot Equipment Grid with a single `CharacterItem`; clicking delete on an item with `quantity > 1` opens a partial-discard modal (`1..quantity`) dispatching `PATCH` (partial) or `DELETE` (full stack).
 
 ---
 
@@ -201,6 +223,10 @@ Responsive grid (3 columns on desktop, 2 on tablet, 1 on mobile) with collapsibl
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.15.0 | 2026-12-03 | @jaca | Added inline THP controls, `formatSpeed` metric formatting, `DiceRollerModal` `CHECK` mode, ruleset-aware weight tracker & cross-tab encumbrance banner, weapon hand-slot picker modal, `TWO_HANDED` dual-slot grid display, and stack partial discard modal (`003-fix-character-sheet-thp-speed-and-roll-modals`) |
+| 1.14.0 | 2026-12-03 | @jaca | Consolidated Grimoire `SpellDetailModal`, class-gated/configurable slots, post-cast `DiceRollerModal` (conditional sections, damage-type selector, self HP/THP auto-apply), and default-collapsed `Accordion` grouping in `SpellsTab`, `InventoryTab`, and `FeatsTab` (`002-fix-grimoire-spell-slots-and-detail-modal`, `002b-group-grimoire-inventory-feats-accordions`) |
+| 1.13.0 | 2026-12-03 | @jaca | Documented typed `SpellMechanics` (damage, healing, THP), Cantrip/Upcast scaling controls, Status Effects picker with `TARGET`/`SELF`, edit hydration, and Encyclopedia spell mechanics display (`001-fix-homebrew-spell-creation-and-legacy-mechanics`) |
+| 1.12.0 | 2026-12-03 | @jaca | Consolidated diacritic-insensitive catalog search, RSA-OAEP + HttpOnly/fallback auth session & edge middleware hardening, and Grimoire/StatusEffects baseline (`005-fix-catalog-and-encyclopedia-search`, `010-fix-auth-login-redirect-loop`, `fix-feat-charges-wizard-reference-endpoints`, `add-grimoire-and-status-effects`) |
 | 1.11.0 | 2026-11-05 | @jaca | Documented wizard origin feat filtering, level input decoupling onBlur clamping, creation ability reroll, and login redirect loop fix (`004-fix-character-creation-and-reroll-rules`) |
 | 1.10.0 | 2026-11-05 | @jaca | Documented 12th TRINKET slot (Acessório / Cinto) in InventoryTab equipment grid and test-ids (`007-add-trinket-equipment-slot`) |
 | 1.9.0 | 2026-11-05 | @jaca | Documented 11-slot equipment grid in InventoryTab, Temp HP damage absorption order in Character Sheet combat controls, and Custom Actions Edit/Delete modals in ActionsTab (`003-fix-equipment-slots-and-combat-sheet`) |

@@ -42,4 +42,4 @@
 ## 4. Documentation & Review Gate Tasks
 
 - [x] **4.1** Validate proposal via `sdd-spec-validate` before implementation begins.
-- [ ] **4.2** After implementation and verification, consolidate delta specs into `openspec/specs/frontend-web-app.md` and `openspec/specs/system-architecture.md` via `sdd-spec-archive`.
+- [x] **4.2** After implementation and verification, consolidate delta specs into `openspec/specs/frontend-web-app.md` and `openspec/specs/system-architecture.md` via `sdd-spec-archive`.

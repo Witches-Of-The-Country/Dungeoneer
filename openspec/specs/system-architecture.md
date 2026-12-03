@@ -1,7 +1,7 @@
 ---
 id: "system-architecture"
 title: "Dungeoneer System Architecture — Living Specification"
-version: "1.2.0"
+version: "1.3.0"
 status: "active"
 owners:
   - "@jaca"
@@ -293,6 +293,14 @@ graph LR
 
 ---
 
+### Perimeter Security, Auth Cookie/Header Parity & Local Docker Config
+- **Network Segmentation & `X-Internal-Secret`**: Downstream services (`player-character-service`, `auth-service`) expose ports only on the internal Docker network (`expose: ["8080"]`) and validate `X-Internal-Secret` injected by `api-gateway` (`403 Forbidden` otherwise).
+- **Gateway Session Extraction & Protected Auth Routes**: `JwtHeaderFilter` extracts JWT from `dungeoneer_auth_token` `HttpOnly` cookie (falling back to `Authorization: Bearer`), propagates `X-User-Id`, and protects `/api/auth/me`, `/api/auth/profile`, and `/api/auth/users/**`.
+- **Auth Controller Parity & Role Cookie Refresh**: `GET /api/auth/me` resolves identity via `Authorization: Bearer`, gateway-verified `X-User-Id`, or `dungeoneer_auth_token` cookie; role-mutation endpoints refresh `Set-Cookie: dungeoneer_auth_token=<newJwt>; Path=/; Max-Age=86400; HttpOnly; SameSite=Lax`.
+- **CORS, Security Headers & Swagger**: CORS is centralized at `api-gateway` (including both `http://localhost:3000` and `http://127.0.0.1:3000` in local `docker-compose.yml`); `dungeoneer-frontend/Dockerfile` declares `ARG NEXT_PUBLIC_API_URL=""`; gateway emits standard security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `CSP`); Swagger UI is disabled when `SWAGGER_ENABLED=false`.
+
+---
+
 ## Out of Scope
 
 - **Real-time WebSocket session collaboration**: Deferred to Phase 3+.
@@ -305,6 +313,7 @@ graph LR
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.3.0 | 2026-12-03 | @jaca | Consolidated API Gateway perimeter defense (`X-Internal-Secret`, HttpOnly extraction, CORS/security headers), `auth-service` cookie/header parity, and Docker local loopback CORS (`fix-feat-charges-wizard-reference-endpoints`, `010-fix-auth-login-redirect-loop`) |
 | 1.2.0 | 2026-10-31 | @jaca | Added GET /api/auth/me session verification endpoint in auth-service and gateway routing (`refactor-wizard-hp-srd-and-session`) |
 | 1.1.0 | 2026-10-30 | @jaca | Integrated auth-service JWT architecture, routing, and security posture from auth-jwt-backend |
 | 1.0.0 | 2026-10-29 | @jaca | Migrated from `docs/spec/SPEC.md`, `docs/spec/res/architecture-diagram.md`, and `docs/ARCHITECTURE.md` into OpenSpec format |
