@@ -12,4 +12,4 @@
 - `SpellsTab` provides a `"Configurar Espaços"` control to customize `slotsMax` (levels 1–9, Standard or Pact) for house rules and `"Restaurar Padrão da Classe"` to reset to class defaults.
 - All grimoire React Query mutations in `lib/api/grimoire.ts` invalidate `['characters', characterId]` to keep the character sheet synchronized.
 - Casting a spell with attack, saving throw, damage, healing, or temporary HP mechanics via `CastSpellModal` automatically opens `DiceRollerModal` with scaled dice (cantrip tiers & upcast slots) and separate, conditional sections for Salvaguarda, Ataque, Dano, Cura, and PV Temporários.
-- Rolled healing and temporary HP from self-effect spells are automatically applied to `hitPointsCurrent` (clamped to `hitPointsMax`) and `hitPointsTemp` (`max(currentTHP, rolled)`).
+- Rolled healing and temporary HP from self-effect spells are automatically applied to `hitPointsCurrent` (clamped to `hitPointsMax`) and `hitPointsTemp` (replacing any previous THP with `rolled`).

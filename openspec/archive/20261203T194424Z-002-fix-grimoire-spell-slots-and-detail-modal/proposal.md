@@ -74,7 +74,7 @@ Players and DMs using the Character Sheet `Magias` tab cannot inspect spell deta
   - Add `"Configurar Espaços"` UI allowing players/DMs to edit `slotsMax` (levels 1–9, Standard or Pact) for house rules and reset back to class defaults.
   - Trigger `DiceRollerModal` automatically after casting any spell that has an attack roll (`attackType`), saving throw (`saveAbility`), `damageRolls`, `healingRolls`, or `tempHpRolls` (with cantrip tier scaling and upcast slot scaling).
   - Refactor `DiceRollerModal` to render independent, conditional sections for **Salvaguarda** (DC, ability, save effect, d20 roll), **Ataque**, **Dano**, **Cura**, and **PV Temporários (THP)** — displaying only the sections present on the spell/action.
-  - Auto-apply rolled `healingRolls` (clamped to `hitPointsMax`) and `tempHpRolls` (`max(currentTHP, rolled)`) to the character sheet via `useUpdateCharacter`.
+  - Auto-apply rolled `healingRolls` (clamped to `hitPointsMax`) and `tempHpRolls` (`hitPointsTemp = rolled`, replacing any previous THP) to the character sheet via `useUpdateCharacter`.
 
 ### Out of Scope
 - Homebrew spell builder controls & SRD spell mechanics backfill (handled in `001-fix-homebrew-spell-creation-and-legacy-mechanics`).
@@ -101,7 +101,7 @@ Players and DMs using the Character Sheet `Magias` tab cannot inspect spell deta
 4. **Post-Cast Roll Modal & Automatic Self-Effects (Phase 5):**
    - `GrimoireService.castSpell` queries `spell_status_effects` with `target_type = 'SELF'`, inserts non-duplicate `character_status_effects` entries with `sourceSpellId`, `sourceName`, and `remainingRounds`, and clears concentration if `breaksConcentration` is true.
    - `CastSpellModal` emits `onCastSuccess(spell, castLevel)` after slot consumption; `SpellsTab` opens `DiceRollerModal` whenever the spell has `attackType != 'NONE'`, `saveAbility`, `damageRolls`, `healingRolls`, or `tempHpRolls` (applying cantrip tier and upcast scaling).
-   - `DiceRollerModal` renders independent conditional sections (**Ataque**, **Salvaguarda**, **Dano**, **Cura**, **PV Temporários**) only when present; self-targeted spells (`rangeArea` matching `Self`/`Pessoal`) auto-apply rolled healing (`min(max, current + rolled)`) and THP (`max(currentTHP, rolled)`), while non-self healing/THP spells offer a one-click apply button.
+   - `DiceRollerModal` renders independent conditional sections (**Ataque**, **Salvaguarda**, **Dano**, **Cura**, **PV Temporários**) only when present; self-targeted spells (`rangeArea` matching `Self`/`Pessoal`) auto-apply rolled healing (`min(max, current + rolled)`) and THP (`hitPointsTemp = rolled`), while non-self healing/THP spells offer a one-click apply button.
 
 ### Impacted Files
 | File | Change Type | Notes |
@@ -148,7 +148,7 @@ Players and DMs using the Character Sheet `Magias` tab cannot inspect spell deta
 - [ ] **Given** a character with known/prepared spells **When** the user clicks on a spell card (outside `Preparar`/`Conjurar`/`Remover` buttons) **Then** `SpellDetailModal` opens displaying full spell description, components, damage/healing mechanics, and status effects.
 - [ ] **Given** a legacy caster character created before this fix with 0 rows in `character_spell_slots` **When** their sheet is fetched **Then** their class-appropriate slots are initialized seamlessly without discrepancy.
 - [ ] **Given** a spell with attack, saving throw, damage, healing, or temp HP mechanics **When** the player confirms casting in `CastSpellModal` **Then** the slot is consumed, `DiceRollerModal` opens automatically with scaled dice and only the applicable sections (Salvaguarda, Ataque, Dano, Cura, PV Temporários) rendered.
-- [ ] **Given** a spell with `SELF` status effects, `healingRolls`, or `tempHpRolls` **When** cast and rolled **Then** `SELF` status effects are automatically applied on cast, healing increases `hitPointsCurrent` up to `hitPointsMax`, and THP sets `hitPointsTemp = max(currentTHP, rolled)`.
+- [ ] **Given** a spell with `SELF` status effects, `healingRolls`, or `tempHpRolls` **When** cast and rolled **Then** `SELF` status effects are automatically applied on cast, healing increases `hitPointsCurrent` up to `hitPointsMax`, and THP replaces `hitPointsTemp` with `rolled`.
 
 ## Defensive Security & Validation Considerations
 

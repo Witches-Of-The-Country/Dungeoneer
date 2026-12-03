@@ -40,4 +40,4 @@
 
 ## Phase 6 — Review & Archival Gate
 - [x] **6.1** Verify all acceptance criteria in `proposal.md` and delta specs in `specs/`.
-- [ ] **6.2** Archive change via `sdd-spec-archive` once complete.
+- [x] **6.2** Archive change via `sdd-spec-archive` once complete.

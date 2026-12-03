@@ -1,7 +1,7 @@
 ---
 id: "player-character-data-model"
 title: "Player Character Data Model & Persistence — Living Specification"
-version: "1.13.0"
+version: "1.14.0"
 status: "active"
 owners:
   - "@jaca"
@@ -589,6 +589,8 @@ erDiagram
 | V33 | `V33__add_grimoire_and_status_effects.sql` | Add `status_effects`, `spell_status_effects`, `spell_classes`, expanded `character_spells`, `character_spell_slots`, `character_status_effects`, `characters.concentrating_spell_id`, and `subclasses` spellcasting columns (`spellcasting_type`, `spellcasting_ability`, `spell_preparation_type`) |
 | V34 | `V34__backfill_legacy_spell_mechanics_and_status_effects.sql` | Normalize legacy numeric `diceType` JSON entries, backfill `spells.mechanical_properties` for seeded SRD 2014 & 2024 spells (matching `*-2014`/`*-2024`, unsuffixed slugs, and `LOWER(name_en)`), and backfill `spell_status_effects` idempotently |
 | V35 | `V35__add_spell_status_target_and_thp.sql` | Add `target_type` (`VARCHAR(20) NOT NULL DEFAULT 'TARGET'`) to `player_character.spell_status_effects` for distinguishing `TARGET` vs `SELF` status attachments |
+| V36 | `V36__backfill_character_spell_slots.sql` | Remove invalid non-overridden `character_spell_slots` rows (`slots_max = 0` or `PACT` on non-Warlock characters) and clamp `slots_used <= slots_max`; `SubclassJpaEntity` maps V33 spellcasting columns |
+| V37 | `V37__backfill_spell_damage_options_and_thp.sql` | Populate `damageTypeOptions` on *Chromatic Orb* and `tempHpRolls` on *False Life* and *Heroism* |
 
 ---
 
@@ -602,6 +604,7 @@ erDiagram
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.14.0 | 2026-12-03 | @jaca | Documented Flyway migrations V36 (spell slot cleanup/clamping) & V37 (Chromatic Orb `damageTypeOptions` & False Life/Heroism `tempHpRolls`) and `SubclassJpaEntity` V33 column mapping (`002-fix-grimoire-spell-slots-and-detail-modal`) |
 | 1.13.0 | 2026-12-03 | @jaca | Documented V34 legacy SRD spell mechanics & status effects backfill and V35 `spell_status_effects.target_type` (`001-fix-homebrew-spell-creation-and-legacy-mechanics`) |
 | 1.12.0 | 2026-12-03 | @jaca | Documented V28 legacy feat charge/recovery backfill and V33 Grimoire & Status Effects schema (`fix-feat-charges-wizard-reference-endpoints`, `add-grimoire-and-status-effects`) |
 | 1.11.0 | 2026-11-05 | @jaca | Documented Flyway migration V32 (align origin feat names, feat_type = 'ORIGIN', and allow_ability_reroll on characters) (`004-fix-character-creation-and-reroll-rules`) |
