@@ -11,3 +11,4 @@
 - `GrimoireController` exposes `GET /api/characters/{id}/spell-slots`, `PATCH /api/characters/{id}/spell-slots` (clamping `slotsUsed <= slotsMax` and marking manual `slotsMax` changes as `isManualOverride = true`), and `POST /api/characters/{id}/spell-slots/reset` to revert to class defaults.
 - `CharacterSheetResponse` hydrates `spellSlots`, `combatState`, and per-class `spellcastingType` / `spellcastingAbility` / `spellPreparationType`; `CharacterSpellDto` includes `ruleset`, `source`, `mechanicalProperties`, and `statusEffects`.
 - `RestService.takeRest` restores `PACT` slots and `SHORT_REST` innate casts on Short Rest, and all `STANDARD`/`PACT` slots plus `SHORT_REST`/`LONG_REST` innate casts on Long Rest.
+- `GrimoireService.castSpell` automatically applies any `spell_status_effects` with `target_type = 'SELF'` to `character_status_effects` upon casting.

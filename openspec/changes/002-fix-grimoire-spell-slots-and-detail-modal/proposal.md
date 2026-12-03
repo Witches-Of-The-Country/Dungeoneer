@@ -14,6 +14,10 @@
 
 Wires class-driven spell slot calculation and hydration across the full character lifecycle (creation, level-up, rest recovery, and sheet read), adds house-rule spell slot configuration and reset-to-default controls, gates Standard vs. Warlock Pact Magic slot sections strictly by character casting progression (or manual override), and makes known/prepared spell cards in the Character Sheet Grimoire clickable to open the full `SpellDetailModal`.
 
+## Motivation
+
+Players and DMs using the Character Sheet `Magias` tab cannot inspect spell details, see accurate class-derived spell slots, or configure house-rule slot counts, while non-Warlock characters erroneously see Pact Magic boxes. Resolving the bugs below restores end-to-end spell slot lifecycle management and Grimoire usability.
+
 ## Grouped Bugs & Symptoms
 
 - **Bug 1 (Gerenciador de Magias #1):** Clicking a known/prepared spell card in the Character Sheet `Magias` tab does nothing — only inline `Preparar` / `Conjurar` / remove buttons exist, with no detail modal.
@@ -46,7 +50,7 @@ Wires class-driven spell slot calculation and hydration across the full characte
 ### Legacy Impact Matrix
 | Legacy Artifact / Table | Discrepancy Identified | Adaptation / Migration Action |
 |-------------------------|------------------------|-------------------------------|
-| `player_character.character_spell_slots` | Existing characters created before this fix have 0 rows, or may have stale `PACT` / `slots_max = 0` / `slots_used > slots_max` rows | Flyway migration **`V35__backfill_character_spell_slots.sql`** to clean invalid non-override rows (`slots_max = 0`, `PACT` on non-Warlocks), clamp `slots_used <= slots_max`, and backfill initial class slots + runtime idempotent `SpellSlotSyncService` |
+| `player_character.character_spell_slots` | Existing characters created before this fix have 0 rows, or may have stale `PACT` / `slots_max = 0` / `slots_used > slots_max` rows | Flyway migration **`V36__backfill_character_spell_slots.sql`** to clean invalid non-override rows (`slots_max = 0`, `PACT` on non-Warlocks), clamp `slots_used <= slots_max`, and backfill initial class slots + runtime idempotent `SpellSlotSyncService` |
 | `player_character.subclasses` | `SubclassJpaEntity` ignores `spellcasting_type`, `spellcasting_ability`, `spell_preparation_type` | Map V33 columns in `SubclassJpaEntity` & `SubclassDto` so existing third-caster characters resolve `THIRD` |
 | House-rule manual overrides (`is_manual_override = true`) | Level-up or sync could overwrite DM/player custom slot counts | `SpellSlotSyncService` strictly preserves rows with `is_manual_override = true` (only clamping `slots_used <= slots_max`) unless the user explicitly clicks "Restaurar Padrão da Classe" |
 
@@ -60,13 +64,17 @@ Wires class-driven spell slot calculation and hydration across the full characte
 - Fix `GrimoireService.updateSpellSlot` to clamp `slotsUsed <= slotsMax` and set `isManualOverride = true` when `slotsMax` is manually altered.
 - Hydrate `spellSlots`, `combatState`, and enriched `CharacterClassSummaryDto` (`archetypeId`, `subclassId`, `spellcastingType`, `spellcastingAbility`, `spellPreparationType`) in `CharacterSheetHydrator`, `CharacterSheetResult`, `CharacterSheetResponse`, and `PlayerCharacterWebMapper`.
 - Enrich `CharacterSpellDto` with `ruleset`, `source`, `mechanicalProperties`, and `statusEffects`.
+- Auto-apply `SELF` status effects (`targetType = 'SELF'`) in `GrimoireService.castSpell` upon casting a spell.
 - Implement Short/Long Rest slot & `free_casts_remaining` recovery in `RestService`.
-- Create Flyway migration `V35__backfill_character_spell_slots.sql`.
+- Create Flyway migration `V36__backfill_character_spell_slots.sql`.
 - Frontend:
   - Fix React Query invalidation key `['character', characterId]` → `['characters', characterId]` in `lib/api/grimoire.ts`.
   - Make `SpellsTab` spell cards clickable to open `SpellDetailModal` (with `e.stopPropagation()` on action buttons).
   - Gate Standard vs. Pact Magic slot cards strictly by the character's casting classes (or existing `isManualOverride` slots) — never show `"Magia de Pacto (Descanso Curto)"` for non-Warlocks without manual override.
   - Add `"Configurar Espaços"` UI allowing players/DMs to edit `slotsMax` (levels 1–9, Standard or Pact) for house rules and reset back to class defaults.
+  - Trigger `DiceRollerModal` automatically after casting any spell that has an attack roll (`attackType`), saving throw (`saveAbility`), `damageRolls`, `healingRolls`, or `tempHpRolls` (with cantrip tier scaling and upcast slot scaling).
+  - Refactor `DiceRollerModal` to render independent, conditional sections for **Salvaguarda** (DC, ability, save effect, d20 roll), **Ataque**, **Dano**, **Cura**, and **PV Temporários (THP)** — displaying only the sections present on the spell/action.
+  - Auto-apply rolled `healingRolls` (clamped to `hitPointsMax`) and `tempHpRolls` (`max(currentTHP, rolled)`) to the character sheet via `useUpdateCharacter`.
 
 ### Out of Scope
 - Homebrew spell builder controls & SRD spell mechanics backfill (handled in `001-fix-homebrew-spell-creation-and-legacy-mechanics`).
@@ -81,7 +89,7 @@ Wires class-driven spell slot calculation and hydration across the full characte
    - Upsert non-overridden rows, delete non-overridden rows with `expected == 0`, preserve `is_manual_override == true` rows.
    - Hydrate `spellSlots` and `combatState` (via `StatusEffectService.computeCombatState`) in `CharacterSheetHydrator`.
    - Complete `RestService.takeRest` to restore `PACT` slots + `SHORT_REST` free casts on Short Rest, and all slots + `SHORT_REST`/`LONG_REST` free casts on Long Rest.
-2. **Flyway Migration (`V35`):**
+2. **Flyway Migration (`V36`):**
    - Clean invalid non-overridden `character_spell_slots` rows and clamp `slots_used <= slots_max`.
 3. **Frontend Grimoire UX:**
    - Update `lib/api/characters.ts` and `lib/api/grimoire.ts` with typed `spellSlots`, `combatState`, `CharacterClassSummary.spellcastingType`, `useResetSpellSlots`, and fixed `['characters', characterId]` invalidations.
@@ -90,11 +98,15 @@ Wires class-driven spell slot calculation and hydration across the full characte
      - Render Standard card only when `hasStandardCasting || standardSlots.length > 0`; render Pact Magic card only when `hasPactCasting || pactSlots.length > 0`.
      - Add inline/modal `"Configurar Espaços"` editor (edit `slotsMax` per circle + add custom house-rule circle + `"Restaurar Padrão da Classe"` button).
      - Attach `onClick={() => setSelectedSpell(spell)}` on each spell card and render `SpellDetailModal`.
+4. **Post-Cast Roll Modal & Automatic Self-Effects (Phase 5):**
+   - `GrimoireService.castSpell` queries `spell_status_effects` with `target_type = 'SELF'`, inserts non-duplicate `character_status_effects` entries with `sourceSpellId`, `sourceName`, and `remainingRounds`, and clears concentration if `breaksConcentration` is true.
+   - `CastSpellModal` emits `onCastSuccess(spell, castLevel)` after slot consumption; `SpellsTab` opens `DiceRollerModal` whenever the spell has `attackType != 'NONE'`, `saveAbility`, `damageRolls`, `healingRolls`, or `tempHpRolls` (applying cantrip tier and upcast scaling).
+   - `DiceRollerModal` renders independent conditional sections (**Ataque**, **Salvaguarda**, **Dano**, **Cura**, **PV Temporários**) only when present; self-targeted spells (`rangeArea` matching `Self`/`Pessoal`) auto-apply rolled healing (`min(max, current + rolled)`) and THP (`max(currentTHP, rolled)`), while non-self healing/THP spells offer a one-click apply button.
 
 ### Impacted Files
 | File | Change Type | Notes |
 |------|-------------|-------|
-| `player-character-service/backend/src/main/resources/db/migration/V35__backfill_character_spell_slots.sql` | Create | Clean stale/invalid `character_spell_slots` rows and clamp `slots_used <= slots_max` |
+| `player-character-service/backend/src/main/resources/db/migration/V36__backfill_character_spell_slots.sql` | Create | Clean stale/invalid `character_spell_slots` rows and clamp `slots_used <= slots_max` |
 | `player-character-service/backend/src/main/java/com/dungeoneer/playerCharacter/adapter/out/persistence/SubclassJpaEntity.java` | Modify | Map `spellcasting_type`, `spellcasting_ability`, `spell_preparation_type` |
 | `player-character-service/backend/src/main/java/com/dungeoneer/playerCharacter/application/dto/SubclassDto.java` | Modify | Expose subclass spellcasting fields |
 | `player-character-service/backend/src/main/java/com/dungeoneer/playerCharacter/domain/model/Srd2024RulesEngine.java` | Modify | Filter `NONE`/`PACT` before checking single half-caster rounding |
@@ -114,15 +126,17 @@ Wires class-driven spell slot calculation and hydration across the full characte
 | `player-character-service/backend/src/main/java/com/dungeoneer/playerCharacter/application/dto/CharacterSpellDto.java` | Modify | Add `ruleset`, `source`, `mechanicalProperties`, `statusEffects` |
 | `dungeoneer-frontend/lib/api/grimoire.ts` | Modify | Fix `['characters', characterId]` cache invalidation, add `useResetSpellSlots`, enrich `CharacterSpell` |
 | `dungeoneer-frontend/lib/api/characters.ts` | Modify | Add `spellSlots`, `combatState`, and class `spellcastingType` to `CharacterResponse` |
-| `dungeoneer-frontend/app/characters/[id]/page.tsx` | Modify | Pass typed `spellSlots`, `combatState`, and `classes` to `SpellsTab` & `StatusEffectsBar` |
-| `dungeoneer-frontend/components/character-sheet/spells-tab.tsx` | Modify | Clickable spell cards opening `SpellDetailModal`, class-gated Standard/Pact visibility, editable slot config & reset UI |
+| `dungeoneer-frontend/app/characters/[id]/page.tsx` | Modify | Pass typed `spellSlots`, `combatState`, `classes`, `level`, `abilityScores`, `proficiencyBonus`, and HP/THP props to `SpellsTab` & `StatusEffectsBar` |
+| `dungeoneer-frontend/components/character-sheet/spells-tab.tsx` | Modify | Clickable spell cards opening `SpellDetailModal`, class-gated Standard/Pact visibility, editable slot config & reset UI, post-cast `DiceRollerModal` orchestration with scaling and HP/THP auto-apply |
+| `dungeoneer-frontend/components/character-sheet/cast-spell-modal.tsx` | Modify | Emit `onCastSuccess(spell, castLevel)` callback after slot consumption |
+| `dungeoneer-frontend/components/character-sheet/dice-roller-modal.tsx` | Modify | Separate conditional sections for Salvaguarda, Ataque, Dano, Cura, and PV Temporários, plus auto-apply HP/THP support |
 | `dungeoneer-frontend/components/encyclopedia/spell-detail-modal.tsx` | Modify | Accept `CharacterSpell` / `Spell` shape cleanly |
 
 ### Data Model & API Changes
 - **GET `/api/characters/{id}`**: Now returns populated `spellSlots` (`CharacterSpellSlotDto[]`), `combatState` (`CombatStateDto`), and class `spellcastingType` metadata.
 - **GET `/api/characters/{id}/spell-slots`**: Returns synced spell slots for the character.
 - **POST `/api/characters/{id}/spell-slots/reset`**: Clears `is_manual_override` and recalculates all slots from class progressions.
-- **Flyway `V35`**: Cleans/clamps legacy `character_spell_slots` records.
+- **Flyway `V36`**: Cleans/clamps legacy `character_spell_slots` records.
 
 ## Acceptance Criteria
 
@@ -133,6 +147,8 @@ Wires class-driven spell slot calculation and hydration across the full characte
 - [ ] **Given** a player editing a spell slot's `slotsMax` via `"Configurar Espaços"` (house rule) **When** saving **Then** the updated max persists (`isManualOverride = true`), refreshes the character sheet immediately, survives subsequent level-ups, and can be reverted via `"Restaurar Padrão da Classe"`.
 - [ ] **Given** a character with known/prepared spells **When** the user clicks on a spell card (outside `Preparar`/`Conjurar`/`Remover` buttons) **Then** `SpellDetailModal` opens displaying full spell description, components, damage/healing mechanics, and status effects.
 - [ ] **Given** a legacy caster character created before this fix with 0 rows in `character_spell_slots` **When** their sheet is fetched **Then** their class-appropriate slots are initialized seamlessly without discrepancy.
+- [ ] **Given** a spell with attack, saving throw, damage, healing, or temp HP mechanics **When** the player confirms casting in `CastSpellModal` **Then** the slot is consumed, `DiceRollerModal` opens automatically with scaled dice and only the applicable sections (Salvaguarda, Ataque, Dano, Cura, PV Temporários) rendered.
+- [ ] **Given** a spell with `SELF` status effects, `healingRolls`, or `tempHpRolls` **When** cast and rolled **Then** `SELF` status effects are automatically applied on cast, healing increases `hitPointsCurrent` up to `hitPointsMax`, and THP sets `hitPointsTemp = max(currentTHP, rolled)`.
 
 ## Defensive Security & Validation Considerations
 
@@ -159,12 +175,15 @@ Wires class-driven spell slot calculation and hydration across the full characte
 | TR-03 | `RestService` Short Rest vs Long Rest on Sorcerer/Warlock multiclass + innate spells | Unit & Integration | Short Rest restores Pact + `SHORT_REST` free casts; Long Rest restores all |
 | TR-04 | `PATCH /spell-slots` manual override + `LevelUpService` preservation + `POST /spell-slots/reset` | Integration (MockMvc + Testcontainers) | Override persists across level-up and reverts on reset |
 | TR-05 | `SpellsTab` click on spell card opens `SpellDetailModal`; Pact card hidden for Wizard; slot editor updates & resets | Frontend Unit (Vitest + RTL) | Modal opens, Pact section absent for non-Warlock, cache key `['characters', id]` invalidated |
+| TR-06 | `GrimoireService.castSpell` with `SELF` vs `TARGET` `spell_status_effects` | Unit / Integration (JUnit 5) | `SELF` status effects auto-applied without duplicates; `TARGET` effects not applied to caster |
+| TR-07 | Post-cast `DiceRollerModal` conditional sections & self HP/THP auto-apply | Frontend Unit (Vitest + RTL) | Only applicable sections render; cantrip/upcast scaling applied; self-healing/THP auto-applied |
 
 ### Edge Case & Failure Mode Tests
 | Test ID | Scenario | Test Type | Expected Result |
 |---------|----------|-----------|-----------------|
 | TE-01 | Legacy character with 0 `character_spell_slots` rows fetched via `GET /api/characters/{id}` | Integration (Testcontainers) | Lazily synced & returned with expected class slots |
 | TE-02 | Lowering `slotsMax` below current `slotsUsed` without passing `slotsUsed` | Unit (JUnit 5) | `slotsUsed` clamped to new `slotsMax` |
+| TE-03 | Casting a `SELF` status spell twice or an ally-targeted healing spell | Unit (JUnit 5) & Vitest | Duplicate `SELF` status prevented; ally-targeted healing does not auto-heal caster |
 
 ### Test Commands
 - **Backend tests:** `mvn -f player-character-service/backend/pom.xml clean test`
@@ -185,7 +204,7 @@ Wires class-driven spell slot calculation and hydration across the full characte
 
 ### `specs/player-character-data-model-delta.md`
 - **Target Canonical Spec:** `openspec/specs/player-character-data-model.md`
-- **Summary of Updates:** Document Flyway migration `V35__backfill_character_spell_slots.sql` and `SubclassJpaEntity` V33 column mapping.
+- **Summary of Updates:** Document Flyway migration `V36__backfill_character_spell_slots.sql` and `SubclassJpaEntity` V33 column mapping.
 
 ### `specs/frontend-web-app-delta.md`
 - **Target Canonical Spec:** `openspec/specs/frontend-web-app.md`
