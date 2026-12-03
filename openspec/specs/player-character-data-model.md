@@ -1,7 +1,7 @@
 ---
 id: "player-character-data-model"
 title: "Player Character Data Model & Persistence — Living Specification"
-version: "1.11.0"
+version: "1.12.0"
 status: "active"
 owners:
   - "@jaca"
@@ -581,10 +581,12 @@ erDiagram
 | V25 | `V25__seed_complete_srd_classes_and_subclasses_progression_feats.sql` | Complete 1-20 class progression features and subclass archetypes for all SRD classes |
 | V26 | `V26__seed_complete_srd_general_and_origin_feats.sql` | Complete catalog of SRD 2014 & SRD 2024 General Feats, Origin Feats with `spellChoice`, and prerequisite metadata |
 | V27 | `V27__add_exhaustion_and_hit_dice_tracking.sql` | Add `exhaustion` (0-6) to `characters` and `hit_dice_spent` (>=0) to `class_progressions` |
+| V28 | `V28__adapt_legacy_feat_charges_and_recovery.sql` | Backfill legacy feat `mechanical_effects` recovery metadata and null `current_charges`/`max_charges` in `character_feats` |
 | V29 | `V29__fix_legacy_items_and_feats_mechanics.sql` | Populate ArmorMechanics for 6 missing armors, seed WondrousMechanics on SRD magic items, and normalize feat mechanical_effects JSONB keys |
 | V30 | `V30__add_equipment_slots_and_custom_actions.sql` | Add `equipped_slot` (VARCHAR 30) to `character_items`, migrate legacy equipped items to canonical slots with duplicate armor resolution, and create `character_custom_actions` table |
 | V31 | `V31__add_trinket_equipment_slot.sql` | Migrate equipped belts, sashes, talismans, charms, and trinkets to TRINKET slot |
 | V32 | `V32__align_origin_feats_and_reroll_permissions.sql` | Align origin feats with canonical feat names, enforce feat_type = 'ORIGIN' on SRD 2024 feats, and add allow_ability_reroll to characters |
+| V33 | `V33__add_grimoire_and_status_effects.sql` | Add `status_effects`, `spell_status_effects`, `spell_classes`, expanded `character_spells`, `character_spell_slots`, `character_status_effects`, `characters.concentrating_spell_id`, and `subclasses` spellcasting columns (`spellcasting_type`, `spellcasting_ability`, `spell_preparation_type`) |
 
 ---
 
@@ -598,6 +600,7 @@ erDiagram
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.12.0 | 2026-12-03 | @jaca | Documented V28 legacy feat charge/recovery backfill and V33 Grimoire & Status Effects schema (`fix-feat-charges-wizard-reference-endpoints`, `add-grimoire-and-status-effects`) |
 | 1.11.0 | 2026-11-05 | @jaca | Documented Flyway migration V32 (align origin feat names, feat_type = 'ORIGIN', and allow_ability_reroll on characters) (`004-fix-character-creation-and-reroll-rules`) |
 | 1.10.0 | 2026-11-05 | @jaca | Documented Flyway migration V31 (TRINKET slot legacy data migration for belts and charms) (`007-add-trinket-equipment-slot`) |
 | 1.9.0 | 2026-11-05 | @jaca | Documented Flyway migration V30 (equipped_slot on character_items, legacy slot migration & duplicate armor resolution, character_custom_actions table) (`003-fix-equipment-slots-and-combat-sheet`) |

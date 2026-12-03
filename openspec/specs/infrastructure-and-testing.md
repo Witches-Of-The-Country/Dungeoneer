@@ -1,7 +1,7 @@
 ---
 id: "infrastructure-and-testing"
 title: "Infrastructure, CI/CD & Testing Strategy — Living Specification"
-version: "1.1.0"
+version: "1.2.0"
 status: "active"
 owners:
   - "@jaca"
@@ -158,6 +158,12 @@ Backend `pom.xml` files enforce the 80% coverage gate during `mvn verify`:
 
 ---
 
+### Release Flow & Integration Coverage
+- Release pipeline merges `feat` → `dev`, bumps submodule pointers on `main`, publishes container images via `docker-publish.yml`, and triggers Railway redeploy.
+- Integration test suites cover `subclasses`, `progression-feats`, and rest charge recovery against Testcontainers PostgreSQL.
+
+---
+
 ## Out of Scope
 
 - Kubernetes / Helm orchestration (Docker Compose + Railway/Vercel are used instead).
@@ -168,5 +174,6 @@ Backend `pom.xml` files enforce the 80% coverage gate during `mvn verify`:
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.0 | 2026-12-03 | @jaca | Documented submodule release pipeline and integration test coverage for subclasses, progression feats, and rest charge recovery (`fix-feat-charges-wizard-reference-endpoints`) |
 | 1.1.0 | 2026-10-30 | @jaca | Added api-gateway environment variables (JWT_SECRET, AUTH_SERVICE_URL, CHARACTER_SERVICE_URL, CORS_ALLOWED_ORIGINS) and routing integration (gateway-routing-and-cors) |
 | 1.0.0 | 2026-10-29 | @jaca | Migrated from `docs/spec/res/infrastructure.md` and `docs/spec/res/testing-strategy.md` |

@@ -1,7 +1,7 @@
 ---
 id: "player-character-domain"
 title: "Player Character Domain & API — Living Specification"
-version: "1.10.0"
+version: "1.11.0"
 status: "active"
 owners:
   - "@jaca"
@@ -477,6 +477,13 @@ Example `ProblemDetail` payload:
 ```
 
 - **[RNF-03] OpenAPI 3.0 & Client Generation**: Endpoints are documented via `springdoc-openapi-starter-webmvc-ui` (`/swagger-ui.html`), with TypeScript clients generated into `dungeoneer-frontend/lib/api/generated/`.
+- **[RNF-04] Safe Internal Error Handling**: `GlobalExceptionHandler.handleGenericException` logs internal exceptions server-side and returns a generic RFC 7807 `ProblemDetail` (`"An unexpected internal error occurred."`) without leaking SQL or stack traces.
+
+### Consolidated Domain Capabilities
+- **Reference Data Text Search (`q`)**: Catalog endpoints (`/api/reference/items`, `/spells`, `/feats`, `/classes`, `/lineages`) perform case-insensitive and accent-insensitive substring matching (`translate(lower(...)) LIKE '%' || translate(lower(:q)) || '%'`) across `name`, `name_en`, and `description`.
+- **Non-Consolidating Currency Deduction (`CurrencyPouch.deductWithConversion`)**: Purchasing an item deducts cost without auto-consolidating unrelated coin denominations, prioritizing exact match (`GP -> SP -> CP -> EP -> PP`) and breaking only the smallest sufficient higher coin when change is required. Explicit consolidation remains on `CurrencyPouch.consolidate()`.
+- **Rest Feat Charge Recalculation & Homebrew Ownership**: `FeatChargeCalculator` and `RestService` dynamically recalculate `maxCharges`/`recoveryType` for legacy feats with `null` `maxCharges` respecting ruleset-specific rest recovery (e.g., `SRD_2024` vs `SRD_2014` Rage). All `PUT /api/reference/{spells,feats,items,classes,lineages,subclasses}/{id}` endpoints require `X-User-Id` and enforce `Ruleset.HOMEBREW` + `ownerId.equals(userId)` (`403 Forbidden` otherwise).
+- **Status Effects, Grimoire & Spellcasting Baseline**: Introduces `StatusEffect`, `CharacterStatusEffect`, `CombatState`, `SpellMechanics`, `CharacterSpell`, `CharacterSpellSlot` (`STANDARD` | `PACT`), `SpellcastingType.THIRD`, `SpellSlotExhaustedException` (409), `ActionBlockedByStatusEffectException` (409), and REST routes `/api/reference/status-effects`, `/api/characters/{id}/spells/**`, `/api/characters/{id}/spell-slots`, and `/api/characters/{id}/status-effects/**`.
 
 ---
 
@@ -491,6 +498,7 @@ Example `ProblemDetail` payload:
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.11.0 | 2026-12-03 | @jaca | Consolidated accent-insensitive catalog search, non-consolidating currency deduction, rest feat charge fallback, homebrew ownership enforcement, safe error handling, and Grimoire/StatusEffect domain baseline (`005`, `006`, `fix-feat-charges-wizard-reference-endpoints`, `add-grimoire-and-status-effects`) |
 | 1.10.0 | 2026-11-05 | @jaca | Added Origin Feat validation in CreateCharacterService, ability score reroll governance, and POST/PATCH reroll endpoints (`004-fix-character-creation-and-reroll-rules`) |
 | 1.9.0 | 2026-11-05 | @jaca | Added 12th discrete TRINKET equipment slot (belts, charms, talismans) and keyword auto-inference (`007-add-trinket-equipment-slot`) |
 | 1.8.0 | 2026-11-05 | @jaca | Integrated EquipmentSlot enum, slot occupancy & auto-unequip rules, 2-ring limit, two-handed hand locking, and D&D 5e Temp HP absorption order (`003-fix-equipment-slots-and-combat-sheet`) |

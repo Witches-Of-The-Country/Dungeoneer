@@ -1,7 +1,7 @@
 ---
 id: "frontend-web-app"
 title: "Dungeoneer Frontend Web App — Living Specification"
-version: "1.11.0"
+version: "1.12.0"
 status: "active"
 owners:
   - "@jaca"
@@ -187,6 +187,17 @@ Responsive grid (3 columns on desktop, 2 on tablet, 1 on mobile) with collapsibl
   - Damage adjustment buttons remain interactable whenever `hitPointsCurrent > 0` OR `hitPointsTemp > 0`.
 - **Custom Actions Management (`ActionsTab`)**:
   - Custom combat actions (`category === 'CUSTOM'`) provide full CRUD controls: creation modal, edit modal with live field pre-population, and deletion confirmation modal.
+- **Item Catalog & Encyclopedia Search UX**:
+  - `ItemCatalogModal` normalizes diacritics (`String.prototype.normalize("NFD")`) for instant client-side filtering and debounces backend `q` requests without emptying results on prefix keystrokes.
+- **Authentication, Session Persistence, Edge Middleware & Security Headers (`lib/api/auth.ts`, `lib/api/client.ts`, `middleware.ts`, `next.config.ts`)**:
+  - `lib/api/auth.ts` fetches the RSA-2048 public key from `GET /api/auth/public-key` and encrypts passwords client-side via Web Crypto API `RSA-OAEP` (`SHA-256`) before submitting login/registration payloads (`rsa:<base64>`).
+  - `persistAuthSession` increments a monotonic `authSessionEpoch`, stores lightweight fallback `dungeoneer_token` without overwriting backend `HttpOnly` `dungeoneer_auth_token`, never serializes `UserProfile` JSON into cookies, and clears legacy `dungeoneer_auth_user` / `dungeoneer_user` cookies.
+  - `clearAuth()` / `logout()` increments `authSessionEpoch` and clears client state synchronously before calling `POST /api/auth/logout` (`skipAuth: true`, `keepalive: true`), preventing stale async responses from mutating newer sessions; `apiFetch` `401` interceptor triggers `clearAuth()` before redirecting to `/login`.
+  - `middleware.ts` decodes base64url UTF-8 JWT payloads, evaluates `dungeoneer_auth_token` and `dungeoneer_token` independently for `/characters/:path*` and `/profile/:path*`, and permits navigation if either holds a valid non-expired JWT.
+  - Public links to protected routes set `prefetch={false}` to avoid caching `307 -> /login` redirects; post-login/register/logout transitions use hard navigation (`window.location.assign`) after open-redirect validation.
+  - `next.config.ts` sets `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, and `Content-Security-Policy`.
+- **Grimoire (`SpellsTab`), `StatusEffectsBar` & Spell Encyclopedia Baseline**:
+  - Character Sheet `Magias` tab renders `SpellsTab` with spellcasting summary, Standard & Pact Magic slot sections, `CastSpellModal`, and `StatusEffectsBar` in the sheet header (subsequent fixes for spell detail modals, class-gated/configurable slots, and homebrew spell mechanics are tracked under active bugfix changes).
 
 ---
 
@@ -201,6 +212,7 @@ Responsive grid (3 columns on desktop, 2 on tablet, 1 on mobile) with collapsibl
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.12.0 | 2026-12-03 | @jaca | Consolidated diacritic-insensitive catalog search, RSA-OAEP + HttpOnly/fallback auth session & edge middleware hardening, and Grimoire/StatusEffects baseline (`005-fix-catalog-and-encyclopedia-search`, `010-fix-auth-login-redirect-loop`, `fix-feat-charges-wizard-reference-endpoints`, `add-grimoire-and-status-effects`) |
 | 1.11.0 | 2026-11-05 | @jaca | Documented wizard origin feat filtering, level input decoupling onBlur clamping, creation ability reroll, and login redirect loop fix (`004-fix-character-creation-and-reroll-rules`) |
 | 1.10.0 | 2026-11-05 | @jaca | Documented 12th TRINKET slot (Acessório / Cinto) in InventoryTab equipment grid and test-ids (`007-add-trinket-equipment-slot`) |
 | 1.9.0 | 2026-11-05 | @jaca | Documented 11-slot equipment grid in InventoryTab, Temp HP damage absorption order in Character Sheet combat controls, and Custom Actions Edit/Delete modals in ActionsTab (`003-fix-equipment-slots-and-combat-sheet`) |
