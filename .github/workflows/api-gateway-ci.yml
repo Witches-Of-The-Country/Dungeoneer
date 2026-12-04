@@ -1,0 +1,45 @@
+name: API Gateway CI
+
+on:
+  push:
+    branches: [ "main", "dev" ]
+    paths:
+      - 'api-gateway/**'
+      - '.github/workflows/api-gateway-ci.yml'
+  pull_request:
+    branches: [ "main", "dev" ]
+    paths:
+      - 'api-gateway/**'
+      - '.github/workflows/api-gateway-ci.yml'
+
+jobs:
+  test-and-build:
+    name: Test & Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Checkout api-gateway submodule
+        run: git submodule update --init --depth 1 api-gateway
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+          cache-dependency-path: api-gateway/backend/pom.xml
+
+      - name: Run tests
+        working-directory: ./api-gateway/backend
+        run: mvn clean verify
+
+      - name: Upload JaCoCo report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-report-api-gateway
+          path: api-gateway/backend/target/site/jacoco/
+          retention-days: 14

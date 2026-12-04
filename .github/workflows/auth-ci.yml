@@ -1,0 +1,45 @@
+name: Auth Service CI
+
+on:
+  push:
+    branches: [ "main", "dev" ]
+    paths:
+      - 'auth-service/**'
+      - '.github/workflows/auth-ci.yml'
+  pull_request:
+    branches: [ "main", "dev" ]
+    paths:
+      - 'auth-service/**'
+      - '.github/workflows/auth-ci.yml'
+
+jobs:
+  test-and-build:
+    name: Test & Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Checkout auth-service submodule
+        run: git submodule update --init --depth 1 auth-service
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+          cache-dependency-path: auth-service/backend/pom.xml
+
+      - name: Run tests
+        working-directory: ./auth-service/backend
+        run: mvn clean verify
+
+      - name: Upload JaCoCo report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-report-auth-service
+          path: auth-service/backend/target/site/jacoco/
+          retention-days: 14

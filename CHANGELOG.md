@@ -6,7 +6,7 @@ Histórico de novidades, melhorias e correções do **Dungeoneer**, escrito para
 
 ## Índice por Data
 
-- [2026-12-04](#2026-12-04) — Tabernas (comunidades homebrew), seleção na ficha, alcance e ações vinculadas em armas, categoria Diversos e ganhos de desempenho
+- [2026-12-04](#2026-12-04) — Tabernas (comunidades homebrew), seleção na ficha, alcance e ações vinculadas em armas, categoria Diversos e ganhos de desempenho e segurança
 - [2026-12-03](#2026-12-03) — Grimório interativo, PV Temporários, peso e sobrecarga no inventário, slots de mãos e correções de login
 
 ---
@@ -24,9 +24,11 @@ Histórico de novidades, melhorias e correções do **Dungeoneer**, escrito para
 
 ### Melhorias
 - **Carregamento mais rápido da ficha e do catálogo:** A abertura da ficha de personagem, a navegação entre abas e a consulta ao catálogo de itens ficaram mais ágeis, evitando recarregamentos desnecessários quando você alterna entre modais e seções.
+- **Respostas mais ágeis em produção (VPS):** Otimizado o roteamento interno entre serviços, cache de regras oficiais (SRD), carregamento de fichas, descansos, evolução de nível, inventário e listagem de Tabernas, reduzindo drasticamente atrasos em ações na plataforma.
 
 ### Correções
 - **Reagrupamento automático ao desequipar:** Ao desequipar um item que veio de uma pilha (como flechas, poções ou adagas), ele agora volta a se juntar automaticamente à pilha de itens idênticos no inventário.
+- **Proteção reforçada na conta e na ficha:** Reforçada a verificação de permissão ao gerenciar rerrolagens de atributos e a proteção de acesso entre os serviços em produção.
 
 ---
 
