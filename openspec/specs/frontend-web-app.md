@@ -1,7 +1,7 @@
 ---
 id: "frontend-web-app"
 title: "Dungeoneer Frontend Web App — Living Specification"
-version: "1.15.0"
+version: "1.16.0"
 status: "active"
 owners:
   - "@jaca"
@@ -209,6 +209,9 @@ Responsive grid (3 columns on desktop, 2 on tablet, 1 on mobile) with collapsibl
   - **Interactive Check Roll Modals (`DiceRollerModal` `CHECK` Mode)**: Clicking any Ability Score card, Saving Throw row, or Skill row on the Character Sheet opens `DiceRollerModal` in `CHECK` mode with Normal / Advantage / Disadvantage rolling and full modifier/proficiency breakdown (including class `skillProficiencies`).
   - **Inventory Weight Tracker & Cross-Tab Encumbrance Warning**: `InventoryTab` displays a **Peso & Carga** progress bar (`carriedWeightKg / carryingCapacityKg` in `kg`, explicitly noting equipped items and coins are excluded) and per-item/stack weights. When `encumbranceStatus !== 'NORMAL'`, a persistent warning banner renders across **all** Character Sheet tabs detailing the status, speed penalty, and (for `SRD_2014` `HEAVILY_ENCUMBERED`) ability/attack/save disadvantage.
   - **Weapon Hand-Slot Picker, `TWO_HANDED` Dual-Slot Occupancy & Stack Partial Discard (`InventoryTab`)**: Clicking **Equipar** on any non-`TWO_HANDED` weapon opens a hand-slot decision modal (`Mão Direita` / `Mão Esquerda`); `TWO_HANDED` weapons equip directly in `RIGHT_HAND` and visually occupy both `RIGHT_HAND` and `LEFT_HAND` in the 12-slot Equipment Grid with a single `CharacterItem`; clicking delete on an item with `quantity > 1` opens a partial-discard modal (`1..quantity`) dispatching `PATCH` (partial) or `DELETE` (full stack).
+- **SEO & Social Link Previews (OpenGraph / Twitter)**:
+  - **Root Metadata (`app/layout.tsx`)**: Configures `metadataBase` (`https://dungeoneer.app`, overridable via `NEXT_PUBLIC_APP_URL`), `openGraph` (`type: "website"`, `locale: "pt_BR"`, `siteName: "Dungeoneer"`, `title`, `description`, `url: "/"`), and `twitter` (`card: "summary_large_image"`, `title`, `description`).
+  - **Generated OpenGraph Banner (`app/opengraph-image.tsx`)**: Renders a static `1200x630` `image/png` banner via Next.js `ImageResponse` (`next/og`) embedding `public/logo.png` (matching `Navbar`) over the Dark Fantasy palette (`#1c1816`, `#26211e`, `#3e342e`, `#b84514`, `#d6c5b3`).
 
 ---
 
@@ -223,6 +226,7 @@ Responsive grid (3 columns on desktop, 2 on tablet, 1 on mobile) with collapsibl
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.16.0 | 2026-12-04 | @jaca | Added `metadataBase` (`https://dungeoneer.app`), OpenGraph/Twitter metadata in `app/layout.tsx`, and `1200x630` Dark Fantasy `app/opengraph-image.tsx` banner using `public/logo.png` (`add-opengraph-banner`) |
 | 1.15.0 | 2026-12-03 | @jaca | Added inline THP controls, `formatSpeed` metric formatting, `DiceRollerModal` `CHECK` mode, ruleset-aware weight tracker & cross-tab encumbrance banner, weapon hand-slot picker modal, `TWO_HANDED` dual-slot grid display, and stack partial discard modal (`003-fix-character-sheet-thp-speed-and-roll-modals`) |
 | 1.14.0 | 2026-12-03 | @jaca | Consolidated Grimoire `SpellDetailModal`, class-gated/configurable slots, post-cast `DiceRollerModal` (conditional sections, damage-type selector, self HP/THP auto-apply), and default-collapsed `Accordion` grouping in `SpellsTab`, `InventoryTab`, and `FeatsTab` (`002-fix-grimoire-spell-slots-and-detail-modal`, `002b-group-grimoire-inventory-feats-accordions`) |
 | 1.13.0 | 2026-12-03 | @jaca | Documented typed `SpellMechanics` (damage, healing, THP), Cantrip/Upcast scaling controls, Status Effects picker with `TARGET`/`SELF`, edit hydration, and Encyclopedia spell mechanics display (`001-fix-homebrew-spell-creation-and-legacy-mechanics`) |
