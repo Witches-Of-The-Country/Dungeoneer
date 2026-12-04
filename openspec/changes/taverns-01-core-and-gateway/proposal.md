@@ -14,7 +14,7 @@
 Establish the foundational backend and gateway infrastructure for **Homebrew Communities (Tabernas / Taverns)**:
 1. Configure `api-gateway` to route `/api/taverns/**` to `player-character-service` and securely forward verified `X-User-Roles` alongside `X-User-Id` (stripping client-spoofed headers).
 2. Add Flyway migration `V38__add_taverns_and_homebrew_moderation.sql` introducing `taverns` and `tavern_members` tables (supporting `PUBLIC`/`PRIVATE` visibility, invite codes, membership approval workflow, soft-delete `deleted_at`) plus `tavern_id`, `moderation_status`, `module_tag`, and `deleted_at` columns across all 8 reference tables (`spells`, `feats`, `items`, `archetypes`, `subclasses`, `lineages`, `backgrounds`, `status_effects`) and migrating existing `HOMEBREW` rows without breaking character UUIDs.
-3. Implement the pure Hexagonal `tavern` bounded context in `player-character-service` covering Tavern CRUD, `DUNGEON_MASTER` (`MESTRE`) creation gate (preserving management of existing Taverns if `toggle-dm` is later disabled), `Bebum` join-request approval by `Taberneiro`/`Garçom` (even for `PUBLIC` Taverns), 100-collaborator cap (`BEBUM + GARCOM`), `Garçom` promotion/demotion, and soft-delete.
+3. Implement the pure Hexagonal `tavern` bounded context in `player-character-service` covering Tavern CRUD, `DUNGEON_MASTER` (`MESTRE`) creation gate (preserving management of existing Taverns if `toggle-dm` is later disabled), `Bebum` join-request approval by `Taberneiro`/`Garçom` (even for `PUBLIC` Taverns), 100-collaborator cap (`DRUNKARD + WAITER`), `Garçom` promotion/demotion, and soft-delete.
 
 ## Motivation
 
@@ -30,21 +30,21 @@ Source specification: [homebrew-communities.md](../../../homebrew-communities.md
   - Strip any inbound client-supplied `X-User-Id` and `X-User-Roles` headers, validate the JWT, and forward verified `X-User-Id` and `X-User-Roles` (from `auth-service` JWT `roles` claim) alongside `X-Internal-Secret`.
 - **`player-character-service` — Flyway Migration `V38`:**
   - `taverns` table: `id`, `name`, `description`, `owner_id`, `visibility` (`PUBLIC` | `PRIVATE`), `invite_code` (unique nullable/regenerable), `created_at`, `updated_at`, `deleted_at` (soft-delete).
-  - `tavern_members` table: `id`, `tavern_id`, `user_id`, `role` (`TABERNEIRO` | `GARCOM` | `BEBUM`), `status` (`PENDING` | `APPROVED` | `REJECTED`), `joined_at`, `updated_at`, `UNIQUE(tavern_id, user_id)`.
+  - `tavern_members` table: `id`, `tavern_id`, `user_id`, `role` (`BARKEEPER` | `WAITER` | `DRUNKARD`), `status` (`PENDING` | `APPROVED` | `REJECTED`), `joined_at`, `updated_at`, `UNIQUE(tavern_id, user_id)`.
   - Reference table schema extensions (`spells`, `feats`, `items`, `archetypes`, `subclasses`, `lineages`, `backgrounds`, `status_effects`): add `tavern_id UUID NULL FK -> taverns(id)`, `moderation_status VARCHAR(30)`, `module_tag VARCHAR(80)`, `deleted_at TIMESTAMPTZ NULL`, and supporting indexes.
   - Legacy data backfill: create a default migrated Tavern per distinct `owner_id` of existing `HOMEBREW` records, attach those records with `moderation_status = 'PUBLISHED'`, preserving all existing UUIDs.
 - **`player-character-service` — Tavern Bounded Context (`com.dungeoneer.tavern.*`):**
   - Pure domain models (`Tavern`, `TavernMember`, `TavernRole`, `TavernVisibility`, `MembershipStatus`, `ModerationStatus`, domain exceptions) with ZERO framework imports.
   - Use cases & REST endpoints (`/api/taverns/**`) for:
-    - Creating a Tavern (requires `DUNGEON_MASTER` in verified `X-User-Roles`; creator becomes sole `TABERNEIRO` with `APPROVED` status).
+    - Creating a Tavern (requires `DUNGEON_MASTER` in verified `X-User-Roles`; creator becomes sole `BARKEEPER` with `APPROVED` status).
     - Listing public Taverns (directory) and listing the current user's Taverns (owned/member).
     - Viewing Tavern details (public Taverns readable by any authenticated user; private Taverns readable by members or via valid invite code — reading/consuming published content does NOT require being a `Bebum`).
-    - Updating Tavern metadata/visibility and regenerating invite code (`TABERNEIRO` or `GARCOM`).
-    - Soft-deleting a Tavern (`deleted_at = now()`) — **exclusively `TABERNEIRO`** (`GARCOM` receives `403 Forbidden`).
-    - Requesting to join a Tavern as `BEBUM` (even for `PUBLIC` Taverns, creates `PENDING` membership request; for `PRIVATE` Taverns, requires valid `inviteCode` or direct invite).
-    - Approving/rejecting `PENDING` join requests (`TABERNEIRO` or `GARCOM`), enforcing the **100-collaborator cap** (`APPROVED` count of `BEBUM + GARCOM <= 100`, excluding `TABERNEIRO`).
-    - Promoting a `BEBUM` to `GARCOM`, demoting a `GARCOM` to `BEBUM`, and removing collaborators (`TABERNEIRO` or `GARCOM`, with `GARCOM` unable to remove `TABERNEIRO`).
-    - Leaving a Tavern voluntarily (`BEBUM` or `GARCOM`).
+    - Updating Tavern metadata/visibility and regenerating invite code (`BARKEEPER` or `WAITER`).
+    - Soft-deleting a Tavern (`deleted_at = now()`) — **exclusively `BARKEEPER`** (`WAITER` receives `403 Forbidden`).
+    - Requesting to join a Tavern as `DRUNKARD` (even for `PUBLIC` Taverns, creates `PENDING` membership request; for `PRIVATE` Taverns, requires valid `inviteCode` or direct invite).
+    - Approving/rejecting `PENDING` join requests (`BARKEEPER` or `WAITER`), enforcing the **100-collaborator cap** (`APPROVED` count of `DRUNKARD + WAITER <= 100`, excluding `BARKEEPER`).
+    - Promoting a `DRUNKARD` to `WAITER`, demoting a `WAITER` to `DRUNKARD`, and removing collaborators (`BARKEEPER` or `WAITER`, with `WAITER` unable to remove `BARKEEPER`).
+    - Leaving a Tavern voluntarily (`DRUNKARD` or `WAITER`).
   - `GlobalExceptionHandler` mappings for new Tavern domain exceptions (RFC 7807 `ProblemDetail`).
 
 ### Out of Scope
@@ -58,7 +58,7 @@ Source specification: [homebrew-communities.md](../../../homebrew-communities.md
 
 1. **Gateway Security Perimeter:** Update the `api-gateway` JWT filter so client-provided `X-User-Id` and `X-User-Roles` headers are always stripped before JWT verification, and verified claims from `auth-service` JWTs are injected downstream. Add `/api/taverns/**` routing to `player-character-service`.
 2. **Database Migration (`V38`):** Add `taverns` and `tavern_members` tables with soft-delete (`deleted_at`) and extend all 8 reference tables with `tavern_id`, `moderation_status`, `module_tag`, and `deleted_at`. Backfill any pre-existing `HOMEBREW` rows into a migrated Tavern per `owner_id` so no character UUIDs break.
-3. **Hexagonal Tavern Module (`com.dungeoneer.tavern.*`):** Implement pure domain classes enforcing all invariants: `MESTRE` (`DUNGEON_MASTER`) required only on creation (so disabling `toggle-dm` in `/profile` never orphans existing Taverns), `PENDING` approval required even on `PUBLIC` Taverns to become a `Bebum`, `BEBUM + GARCOM <= 100`, `Garçom` inherits all `Taberneiro` actions except Tavern soft-deletion.
+3. **Hexagonal Tavern Module (`com.dungeoneer.tavern.*`):** Implement pure domain classes enforcing all invariants: `MESTRE` (`DUNGEON_MASTER`) required only on creation (so disabling `toggle-dm` in `/profile` never orphans existing Taverns), `PENDING` approval required even on `PUBLIC` Taverns to become a `Bebum`, `DRUNKARD + WAITER <= 100`, `Garçom` inherits all `Taberneiro` actions except Tavern soft-deletion.
 
 ### Impacted Files
 <!-- Populated from sdd-code-explorer report. -->
@@ -80,17 +80,18 @@ Source specification: [homebrew-communities.md](../../../homebrew-communities.md
 - `player_character.taverns`: `id UUID PK`, `name VARCHAR(120) NOT NULL`, `description TEXT`, `owner_id UUID NOT NULL`, `visibility VARCHAR(20) NOT NULL DEFAULT 'PUBLIC'`, `invite_code VARCHAR(64) UNIQUE`, `created_at TIMESTAMPTZ NOT NULL`, `updated_at TIMESTAMPTZ NOT NULL`, `deleted_at TIMESTAMPTZ NULL`.
 - `player_character.tavern_members`: `id UUID PK`, `tavern_id UUID NOT NULL FK -> taverns(id)`, `user_id UUID NOT NULL`, `role VARCHAR(20) NOT NULL`, `status VARCHAR(20) NOT NULL`, `joined_at TIMESTAMPTZ NOT NULL`, `updated_at TIMESTAMPTZ NOT NULL`, `UNIQUE(tavern_id, user_id)`.
 - Reference tables (`spells`, `feats`, `items`, `archetypes`, `subclasses`, `lineages`, `backgrounds`, `status_effects`): add `tavern_id UUID NULL FK -> taverns(id)`, `moderation_status VARCHAR(30) NULL`, `module_tag VARCHAR(80) NULL`, `deleted_at TIMESTAMPTZ NULL`.
+- **Naming & Localization:** `TavernRole` enum literals and DB `role` column values are in English (`BARKEEPER`, `WAITER`, `DRUNKARD`) per `sdd-stack-contract.md`, while frontend UI presentation MUST use Portuguese (`Taberneiro`, `Garçom`, `Bebum`).
 
 ## Acceptance Criteria
 
-- [ ] **Given** a user with `DUNGEON_MASTER` in verified `X-User-Roles` **When** they `POST /api/taverns` **Then** the Tavern is created (`201 Created`) with that user as sole `TABERNEIRO` (`APPROVED`).
+- [ ] **Given** a user with `DUNGEON_MASTER` in verified `X-User-Roles` **When** they `POST /api/taverns` **Then** the Tavern is created (`201 Created`) with that user as sole `BARKEEPER` (`APPROVED`).
 - [ ] **Given** a user without `DUNGEON_MASTER` in `X-User-Roles` **When** they `POST /api/taverns` **Then** the request is rejected with RFC 7807 `403 Forbidden`.
 - [ ] **Given** a `Taberneiro` who later disabled `DUNGEON_MASTER` via `/api/auth/me/roles/toggle-dm` **When** they manage their existing Tavern **Then** management succeeds, **When** they try to create a new Tavern **Then** `403 Forbidden` is returned.
-- [ ] **Given** a `PUBLIC` Tavern **When** a non-member requests to become a `Bebum` **Then** a `PENDING` membership record is created (not `APPROVED` immediately) and requires `TABERNEIRO` or `GARCOM` approval.
-- [ ] **Given** a `PRIVATE` Tavern **When** a user requests to join with a valid `inviteCode` **Then** a `PENDING` request is created; **When** an invalid `inviteCode` is supplied **Then** `403 Forbidden` / `404 Not Found` is returned.
-- [ ] **Given** a Tavern with 100 `APPROVED` collaborators (`BEBUM + GARCOM`, excluding `TABERNEIRO`) **When** a `TABERNEIRO` or `GARCOM` attempts to approve a 101st collaborator **Then** the operation fails with `422 Unprocessable Entity` (`TavernCapacityExceededException`).
-- [ ] **Given** a `GARCOM` **When** they approve/reject `Bebum` requests, update Tavern metadata, or remove a `Bebum` **Then** the action succeeds; **When** they attempt to `DELETE /api/taverns/{id}` **Then** `403 Forbidden` is returned.
-- [ ] **Given** a `TABERNEIRO` **When** they `DELETE /api/taverns/{id}` **Then** `deleted_at` is set (soft-delete) and the Tavern no longer appears in active directory or list endpoints.
+- [ ] **Given** a `PUBLIC` Tavern **When** a non-member requests to become a `Bebum` **Then** a `PENDING` membership record is created (not `APPROVED` immediately) and requires `BARKEEPER` or `WAITER` approval.
+- [ ] **Given** a `PRIVATE` Tavern **When** a user requests to join with a valid `inviteCode` **Then** a `PENDING` request is created; **When** an invalid `inviteCode` is supplied **Then** `404 Not Found` (`InvalidInviteCodeException`) is returned.
+- [ ] **Given** a Tavern with 100 `APPROVED` collaborators (`DRUNKARD + WAITER`, excluding `BARKEEPER`) **When** a `BARKEEPER` or `WAITER` attempts to approve a 101st collaborator **Then** the operation fails with `422 Unprocessable Entity` (`TavernCapacityExceededException`).
+- [ ] **Given** a `WAITER` **When** they approve/reject `Bebum` requests, update Tavern metadata, or remove a `Bebum` **Then** the action succeeds; **When** they attempt to `DELETE /api/taverns/{id}` **Then** `403 Forbidden` is returned.
+- [ ] **Given** a `BARKEEPER` **When** they `DELETE /api/taverns/{id}` **Then** `deleted_at` is set (soft-delete) and the Tavern no longer appears in active directory or list endpoints.
 
 ## Defensive Security & Validation Considerations
 
@@ -106,7 +107,7 @@ Source specification: [homebrew-communities.md](../../../homebrew-communities.md
 - `player-character-service` validates `X-Internal-Secret` and authorizes all Tavern operations against DB membership records + verified `X-User-Id`/`X-User-Roles`.
 
 ### Other Security Risks
-- **Privilege Escalation:** Reject any attempt to self-assign `TABERNEIRO`/`GARCOM` or self-approve a `PENDING` join request.
+- **Privilege Escalation:** Reject any attempt to self-assign `BARKEEPER`/`WAITER` or self-approve a `PENDING` join request.
 - **Race Condition on 100-Collaborator Cap:** Enforce collaborator count check inside a transactional boundary (with pessimistic lock or atomic count check on `tavern_id`).
 
 ## Testing Strategy & Shift-Left Plan
@@ -114,20 +115,23 @@ Source specification: [homebrew-communities.md](../../../homebrew-communities.md
 ### Happy Path Tests
 | Test ID | Scenario | Test Type | Expected Result |
 |---------|----------|-----------|-----------------|
-| TP-01 | `DUNGEON_MASTER` creates `PUBLIC` and `PRIVATE` Taverns | Unit / Integration | Both created with creator as `TABERNEIRO` |
-| TP-02 | User requests to join `PUBLIC` Tavern -> `TABERNEIRO` approves | Unit / Integration | Status transitions `PENDING` -> `APPROVED` (`BEBUM`) |
-| TP-03 | `TABERNEIRO` promotes `BEBUM` to `GARCOM`; `GARCOM` approves another `BEBUM` | Unit / Integration | Promotion & approval succeed |
-| TP-04 | `TABERNEIRO` soft-deletes Tavern | Integration | `deleted_at` populated; excluded from active queries |
+| TP-01 | `DUNGEON_MASTER` creates `PUBLIC` and `PRIVATE` Taverns | Unit / Integration | Both created with creator as `BARKEEPER` |
+| TP-02 | User requests to join `PUBLIC` Tavern -> `BARKEEPER` approves | Unit / Integration | Status transitions `PENDING` -> `APPROVED` (`DRUNKARD`) |
+| TP-03 | `BARKEEPER` promotes `DRUNKARD` to `WAITER`; `WAITER` approves another `DRUNKARD` | Unit / Integration | Promotion & approval succeed |
+| TP-04 | `BARKEEPER` soft-deletes Tavern | Integration | `deleted_at` populated; excluded from active queries |
 | TP-05 | Flyway `V38` migrates pre-existing `HOMEBREW` records preserving UUIDs | Integration (Testcontainers) | Existing `HOMEBREW` rows linked to migrated Tavern with `PUBLISHED` status |
+| TP-06 | Directory lists `PUBLIC` Taverns and `/my` lists user's owned/member Taverns | MockMvc / Integration | Active `PUBLIC` Taverns returned; soft-deleted and non-member `PRIVATE` Taverns excluded |
+| TP-07 | `BARKEEPER` or `WAITER` regenerates `inviteCode` for a `PRIVATE` Tavern | Unit / MockMvc | New `SecureRandom` `inviteCode` persisted; previous `inviteCode` returns `404 Not Found` |
+| TP-08 | `DRUNKARD`/`WAITER` voluntarily leaves Tavern; `BARKEEPER`/`WAITER` removes collaborator | Unit / MockMvc | Membership removed; `WAITER` attempting to remove `BARKEEPER` returns `403 Forbidden` |
 
 ### Edge Case & Failure Mode Tests
 | Test ID | Scenario | Test Type | Expected Result |
 |---------|----------|-----------|-----------------|
 | TE-01 | Non-`DUNGEON_MASTER` calls `POST /api/taverns` | MockMvc / Integration | `403 Forbidden` `ProblemDetail` |
 | TE-02 | Client spoofs `X-User-Roles: DUNGEON_MASTER` header at `api-gateway` | Gateway Integration | Header stripped; rejected with `403 Forbidden` |
-| TE-03 | Approving 101st collaborator (`BEBUM + GARCOM`) | Unit / Integration | `422 Unprocessable Entity` |
-| TE-04 | `GARCOM` calls `DELETE /api/taverns/{id}` | MockMvc / Integration | `403 Forbidden` |
-| TE-05 | `Bebum` attempts to self-approve or promote themselves to `GARCOM` | Unit / MockMvc | `403 Forbidden` |
+| TE-03 | Approving 101st collaborator (`DRUNKARD + WAITER`) | Unit / Integration | `422 Unprocessable Entity` |
+| TE-04 | `WAITER` calls `DELETE /api/taverns/{id}` | MockMvc / Integration | `403 Forbidden` |
+| TE-05 | `Bebum` attempts to self-approve or promote themselves to `WAITER` | Unit / MockMvc | `403 Forbidden` |
 | TE-06 | `Taberneiro` without `DUNGEON_MASTER` role updates existing Tavern vs creates new Tavern | Unit / MockMvc | Update succeeds (`200`); create fails (`403`) |
 
 ### Test Commands
