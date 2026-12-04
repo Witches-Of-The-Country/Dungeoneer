@@ -82,7 +82,8 @@ Source specification: [homebrew-communities.md](../../../homebrew-communities.md
 ## Acceptance Criteria
 
 - [ ] **Given** a user visiting `/encyclopedia/*` **When** viewing spells, feats, items, classes, or lineages **Then** only `SRD 2014` and `SRD 2024` options are shown and no homebrew creation buttons appear.
-- [ ] **Given** a `DUNGEON_MASTER` (`MESTRE`) user on `/taverns` **When** they create a Tavern **Then** it appears in "Minhas Tabernas" (and in "Explorar Públicas" if `PUBLIC`); **Given** a `PLAYER`-only user **Then** the "Criar Taberna" button is hidden/disabled.
+- [ ] **Given** a `DUNGEON_MASTER` (`MESTRE`) user on `/taverns` **When** they create a Tavern **Then** it appears in "Minhas Tabernas" (and in "Explorar Públicas" if `PUBLIC`).
+- [ ] **Given** a `PLAYER`-only user **When** they visit `/taverns` **Then** the "Criar Taberna" button is hidden.
 - [ ] **Given** a non-member browsing a `PUBLIC` Tavern **When** they view its catalog **Then** they see all `PUBLISHED` homebrew entries and can click "Solicitar entrada como Bebum", transitioning the button to "Solicitação pendente" until approved.
 - [ ] **Given** a `BEBUM` editing their own `PUBLISHED` entry **When** they save changes **Then** the UI notifies that the entry returned to `Aguardando aprovação` and moves it to the moderation queue.
 - [ ] **Given** a `GARCOM` viewing a Tavern **When** they manage members and approve pending homebrew **Then** those controls work, **and** the "Excluir Taberna" action is hidden (available only to `TABERNEIRO`).
@@ -120,7 +121,8 @@ Source specification: [homebrew-communities.md](../../../homebrew-communities.md
 | TE-03 | Joining `PRIVATE` Tavern with invalid invite code displays RFC 7807 error message | Vitest / RTL | Clear pt-BR error alert shown |
 
 ### Test Commands
-- **Frontend unit tests:** `npm test` (in `dungeoneer-frontend`)
+- **Frontend unit tests & coverage:** `npx vitest run --coverage` (in `dungeoneer-frontend`, >= 70% line coverage on components)
+- **Frontend lint check:** `npm run lint` (in `dungeoneer-frontend`)
 - **Frontend build check:** `npm run build` (in `dungeoneer-frontend`)
 - **Frontend E2E tests:** `npx playwright test` (in `dungeoneer-frontend`)
 
