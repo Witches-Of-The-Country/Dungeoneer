@@ -1,0 +1,6 @@
+# Débito Técnico — Testes Pendentes
+
+- [ ] **Frontend (`CreateHomebrewDialog`)**: Adicionar teste unitário dedicado validando o dropdown `homebrew-item-slot-select` (`EquipmentSlot`) para categorias `WEAPON`, `ARMOR`, `EQUIPMENT` e a ocultação/envio `defaultSlot: null` para `MISC` (deferred from `fix-inventory-stacking-and-misc-items`).
+- [ ] **Pré-existentes observados durante a suíte completa**:
+  - `ReferenceDataPersistenceAdapterTest.shouldFindItemsAndReferenceDataWithPrefixAndUnaccentedQueries:142` (`esp` com `LIMIT 10` não retorna item com `"espada"` no top 10).
+  - `dungeoneer-frontend/__tests__/character-sheet.test.tsx:245` (espera placeholder `"Em breve"` na aba Magias).

@@ -1,0 +1,5 @@
+- FIX: ok, eu consigo equipar itens identicos em stack, show de bola, mas preciso que eles se stackem de volta quando eu desequipo, da forma que está agora, vira permanentemente 2 stacks de 1 item ao inves de voltar a ser 1 stack de 2 itens
+- Criar categoria de itens MISC, não equipáveis para itens como kit de aventureiro/foco arcano, que não tem um slot específico para ser equipado, ao inves de tratar como "Equipamento" como está agora, que determina o slot do peito para foco arcano e kit de aventureiro
+- Fazer a migration dos itens legado para levar em consideração nova categoria
+- no post de  criação homebrew de itens, adicionar ao form das categorias arma, armadura/escudo/veste, equipamento/utilitários um dropdown para selecionar qual slot o item ocupa quando equipado (além de categoria item misc, que deve ser extremamente flexivel e não equipável)
+- criar testes automatizados para validar performance e consumo de RAM e CPU
