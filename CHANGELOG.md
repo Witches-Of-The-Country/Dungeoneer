@@ -23,7 +23,8 @@ Histórico de novidades, melhorias e correções do **Dungeoneer**, escrito para
 - **Base das Tavernas (em preparação):** A estrutura de servidor para as futuras **Tavernas** — comunidades para criar, organizar e moderar conteúdos homebrew separados do material oficial — foi preparada para os próximos lançamentos.
 
 ### Melhorias
-- **Carregamento mais rápido da ficha e do catálogo:** A abertura da ficha de personagem, a navegação entre abas e a consulta ao catálogo de itens ficaram mais ágeis, evitando recarregamentos desnecessários quando você alterna entre modais e seções.
+- **Carregamento mais rápido da ficha e do catálogo:** A abertura da ficha de personagem, a navegação entre abas, a criação/edição de personagens e a consulta ao catálogo de itens e classes ficaram mais ágeis, evitando recarregamentos desnecessários e chamadas repetidas ao alternar entre modais e seções.
+- **Atualização instantânea na ficha e navegação fluida:** Ajustes de PV, PV Temporários e espaços de magia respondem imediatamente na tela, e login, cadastro e logout passam a navegar sem recarregar a página inteira.
 - **Respostas mais ágeis em produção (VPS):** Otimizado o roteamento interno entre serviços, cache de regras oficiais (SRD), carregamento de fichas, descansos, evolução de nível, inventário e listagem de Tabernas, reduzindo drasticamente atrasos em ações na plataforma.
 
 ### Correções
