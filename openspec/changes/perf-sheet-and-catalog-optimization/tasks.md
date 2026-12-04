@@ -11,11 +11,11 @@
 ## Implementation Tasks
 
 ### Backend (`player-character-service`)
-- [ ] Request user authorization and add `spring-boot-starter-cache` + `caffeine` to `player-character-service/backend/pom.xml`, then enable `@EnableCaching` with bounded TTL/size in `BackendApplication.java`
+- [x] Request user authorization and add `spring-boot-starter-cache` + `caffeine` to `player-character-service/backend/pom.xml`, then enable `@EnableCaching` with bounded TTL/size in `BackendApplication.java`
 - [x] Fix `PlayerCharacterJpaEntity.toDomain()` and `PlayerCharacterPersistenceAdapter` (`findById`, `findByIdAndUserId`, `findAllByUserIdOrderByUpdatedAtDesc`) to eliminate duplicate `character_items`/`character_feats` queries and lazy-load N+1s on character listing
 - [x] Add batch lookup methods (`findItemsByIds`, `findFeatsByIds`, `findArchetypesByIds`, `findSubclassesByIds`) to `ReferenceDataRepository` and `ReferenceDataPersistenceAdapter` with empty-collection guards
 - [x] Refactor `CharacterSheetHydrator`, `CharacterQueryService`, `SpellSlotSyncService`, `InventoryService`, and `StatusEffectService` to use batch lookups, `@Transactional(readOnly = true)` for reads, and single-pass hydration
-- [ ] Add `@Cacheable` / `@CacheEvict` on SRD reference lookups in `ReferenceDataService` / `ReferenceDataPersistenceAdapter` with `ownerId`-safe cache keys
+- [x] Add `@Cacheable` / `@CacheEvict` on SRD reference lookups in `ReferenceDataService` / `ReferenceDataPersistenceAdapter` with `ownerId`-safe cache keys
 - [x] Create Flyway migration `V38__performance_indexes.sql` adding missing FK indexes (`character_items`, `character_feats`, `character_notes`) and `pg_trgm` GIN search indexes for catalog queries
 
 ### Frontend (`dungeoneer-frontend`)
@@ -25,9 +25,9 @@
 
 ## Test Tasks
 
-- [ ] Add backend unit/integration tests for batch reference lookups (including empty ID sets), single-query character loading, and Caffeine cache hit/eviction + `ownerId` isolation
+- [x] Add backend unit/integration tests for batch reference lookups (including empty ID sets), single-query character loading, and Caffeine cache hit/eviction + `ownerId` isolation
 - [ ] Run `mvn clean test` in `player-character-service/backend` and verify all tests pass with >=80% coverage
-- [ ] Add frontend Vitest tests for `ItemCatalogModal` caching, modal/tab-gated queries, and mutation cache updates without redundant `GET` calls
+- [x] Add frontend Vitest tests for `ItemCatalogModal` caching, modal/tab-gated queries, and mutation cache updates without redundant `GET` calls
 - [ ] Run `npm test` in `dungeoneer-frontend` and verify all tests pass
 
 ## Documentation Tasks
